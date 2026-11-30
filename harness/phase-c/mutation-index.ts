@@ -18,6 +18,7 @@
 
 import type { MutationImplementation } from '../mutations/framework.js';
 import { MUTATION_REGISTRY } from '../registry/mutations.js';
+import { encodeValidityStimulus, isImportValidityClass } from './validity-stimulus.js';
 
 import * as hkdf from '../mutations/hkdf.js';
 import * as gcm from '../mutations/gcm.js';
@@ -97,7 +98,37 @@ function buildIndex(): ReadonlyMap<string, AnyMutationImplementation> {
   return index;
 }
 
-export const MUTATION_INDEX: ReadonlyMap<string, AnyMutationImplementation> = buildIndex();
+/**
+ * The frozen implementations exactly as the corpus exports them (material
+ * in, material out for the validity classes). Kept for tests that check the
+ * intervention itself.
+ */
+export const RAW_MUTATION_INDEX: ReadonlyMap<string, AnyMutationImplementation> = buildIndex();
+
+/**
+ * v8 / DV-7: the stimulus index. Identical to the raw index except for the
+ * import-validity classes, whose frozen intervention is composed with the
+ * declared, non-validating DER encoding (harness/phase-c/validity-stimulus.ts).
+ * mutationId and directInterventionTargets are unchanged: the intervention
+ * still writes the same material component.
+ */
+function composeStimulusIndex(raw: ReadonlyMap<string, AnyMutationImplementation>): ReadonlyMap<string, AnyMutationImplementation> {
+  const out = new Map(raw);
+  for (const entry of MUTATION_REGISTRY) {
+    const impl = raw.get(entry.mutationId)!;
+    const targets = impl.directInterventionTargets.map(String);
+    if (!isImportValidityClass(entry as never, targets)) continue;
+    out.set(entry.mutationId, {
+      mutationId: impl.mutationId,
+      directInterventionTargets: impl.directInterventionTargets,
+      mutate: (fixture: unknown, stimulusInstanceId: string) =>
+        encodeValidityStimulus(entry.operation, (impl.mutate as (f: unknown, s: string) => unknown)(fixture, stimulusInstanceId)),
+    } as AnyMutationImplementation);
+  }
+  return out;
+}
+
+export const MUTATION_INDEX: ReadonlyMap<string, AnyMutationImplementation> = composeStimulusIndex(RAW_MUTATION_INDEX);
 
 export function getMutationImplementation(mutationId: string): AnyMutationImplementation {
   const impl = MUTATION_INDEX.get(mutationId);
@@ -105,6 +136,24 @@ export function getMutationImplementation(mutationId: string): AnyMutationImplem
     throw new MutationIndexError(`No implementation indexed for mutationId '${mutationId}'.`);
   }
   return impl;
+}
+
+/** v8 / DV-7: true iff the class's stimulus is the composed validity import stimulus. */
+export function isValidityImportClass(mutationId: string): boolean {
+  return MUTATION_INDEX.get(mutationId) !== RAW_MUTATION_INDEX.get(mutationId);
+}
+
+/**
+ * v8 / DV-7: the frozen intervention alone (material in, invalid material
+ * out), for the one place that needs it: R_interop, where the PRODUCER's own
+ * SDK export serializes the invalid material and the consumer imports it.
+ */
+export function rawValidityMutation(mutationId: string): (fixture: unknown, stimulusInstanceId: string) => unknown {
+  if (!isValidityImportClass(mutationId)) {
+    throw new MutationIndexError(`'${mutationId}' is not a validity import class.`);
+  }
+  const impl = RAW_MUTATION_INDEX.get(mutationId)!;
+  return (f, s) => (impl.mutate as (f: unknown, s: string) => unknown)(f, s);
 }
 
 export function indexedMutationIds(): readonly string[] {

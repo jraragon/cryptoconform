@@ -7,7 +7,9 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { CRYPTOPP, BOUNCY_CASTLE } from '../schema/backend-identity.js';
 import type { EcKeyHexMaterial } from './ec-ser-chromium-wiring.js';
+import { ecMaterialPreserved } from './serialization-material.js';
 
+/* eslint-disable @typescript-eslint/no-explicit-any */
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const NATIVE_BUILD_DIR = path.join(__dirname, 'native-build');
 const CRYPTOPP_CLI = path.join(NATIVE_BUILD_DIR, 'ec-ser-cryptopp-cli');
@@ -63,12 +65,15 @@ export async function ecSerRoundtripBouncyCastle(material: EcKeyHexMaterial): Pr
 
 export interface EcSerExportOnlyResult {
   readonly backend: typeof CRYPTOPP | typeof BOUNCY_CASTLE;
+  readonly layer?: 'sdk';
   readonly exportOk: boolean;
   readonly artifactHex?: string;
   readonly exportError?: string;
 }
 export interface EcSerImportOnlyResult {
   readonly backend: typeof CRYPTOPP | typeof BOUNCY_CASTLE;
+  readonly layer?: 'sdk';
+  readonly materialPreserved?: boolean;
   readonly importOk: boolean;
   readonly normalized?: boolean;
   readonly recoveredXHex?: string;
@@ -78,21 +83,30 @@ export interface EcSerImportOnlyResult {
   readonly detail?: string;
 }
 
+// v8 (S1.4): v7 never decided EC import preservation at all (the expected
+// material was passed and ignored), so EC R_interop had no observation to
+// score. It is decided here, by the same module as RSA, when the caller
+// supplies the expected material.
+function withEcPreservation(raw: any, role: 'public' | 'private', expected?: EcKeyHexMaterial): any {
+  if (raw.recoveredDHex === '') raw.recoveredDHex = undefined;
+  if (raw.importOk !== true || expected === undefined) return raw;
+  return { ...raw, materialPreserved: ecMaterialPreserved(role, expected, {
+    xHex: raw.recoveredXHex, yHex: raw.recoveredYHex, dHex: raw.recoveredDHex,
+  }) };
+}
 export async function ecSerExportCryptopp(material: EcKeyHexMaterial): Promise<EcSerExportOnlyResult> {
   const raw = JSON.parse(await runCli(CRYPTOPP_CLI, ['export', material.role, material.xHex, material.yHex, material.dHex ?? '']));
-  return { backend: CRYPTOPP, ...raw };
+  return { backend: CRYPTOPP, ...raw, layer: 'sdk' };
 }
-export async function ecSerImportCryptopp(role: 'public' | 'private', artifactHex: string): Promise<EcSerImportOnlyResult> {
+export async function ecSerImportCryptopp(role: 'public' | 'private', artifactHex: string, expected?: EcKeyHexMaterial): Promise<EcSerImportOnlyResult> {
   const raw = JSON.parse(await runCli(CRYPTOPP_CLI, ['import', role, artifactHex]));
-  if (raw.recoveredDHex === '') raw.recoveredDHex = undefined;
-  return { backend: CRYPTOPP, ...raw };
+  return { backend: CRYPTOPP, ...withEcPreservation(raw, role, expected), layer: 'sdk' };
 }
 export async function ecSerExportBouncyCastle(material: EcKeyHexMaterial): Promise<EcSerExportOnlyResult> {
   const raw = JSON.parse(await runCli('java', ['-cp', BC_CLASSPATH, 'EcSerBouncyCastleCli', 'export', material.role, material.xHex, material.yHex, material.dHex ?? '']));
-  return { backend: BOUNCY_CASTLE, ...raw };
+  return { backend: BOUNCY_CASTLE, ...raw, layer: 'sdk' };
 }
-export async function ecSerImportBouncyCastle(role: 'public' | 'private', artifactHex: string): Promise<EcSerImportOnlyResult> {
+export async function ecSerImportBouncyCastle(role: 'public' | 'private', artifactHex: string, expected?: EcKeyHexMaterial): Promise<EcSerImportOnlyResult> {
   const raw = JSON.parse(await runCli('java', ['-cp', BC_CLASSPATH, 'EcSerBouncyCastleCli', 'import', role, artifactHex]));
-  if (raw.recoveredDHex === '') raw.recoveredDHex = undefined;
-  return { backend: BOUNCY_CASTLE, ...raw };
+  return { backend: BOUNCY_CASTLE, ...withEcPreservation(raw, role, expected), layer: 'sdk' };
 }

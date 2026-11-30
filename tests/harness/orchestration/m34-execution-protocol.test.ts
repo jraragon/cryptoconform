@@ -11,6 +11,7 @@ import {
   checkEnvironment, requirementsWithoutCheck, type EnvironmentCheck,
 } from '../../../harness/orchestration/execution-protocol.js';
 import { CHROMIUM_WEBCRYPTO } from '../../../harness/schema/backend-identity.js';
+import { V8 } from '../v8/population.js';
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
 
@@ -145,7 +146,7 @@ console.log(JSON.stringify({
     // could not resolve its frozen assets, the pool would fail to load and
     // the plan would not assemble at all.
     assert.deepEqual(compiled, {
-      classes: 79, gtPairs: 90, planned: 1641, required: 871, // v8 S1.3 (DV-4/DV-5)
+      classes: 79, gtPairs: 90, planned: 1641, required: V8.required, // v8: tests/harness/v8/population.ts
       eligibilityPairs: 81,
     });
   } finally {

@@ -34,6 +34,7 @@ import { realizeRsaKeyHex } from '../../../harness/phase-c/wiring-realization.js
 import { closeChromiumForTests } from '../../../harness/orchestration/hkdf-chromium-wiring.js';
 import { projectInteropExpectation, projectInteropObservation } from '../../../harness/phase-c/interop-oracle.js';
 import { evaluateInterop } from '../../../harness/evaluators/r-interop.js';
+import { V8 } from './population.js'; // v8: current population figures, with their history
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -134,10 +135,10 @@ test('DV-5: the consumer-side request shape selects exactly PSS-VERIFY-MESSAGE-N
 const pool = loadFrozenMaterialPool();
 const all = bindRequiredObligations(assembleStructuralPlan(pool), pool);
 
-test('S1.3 population: 871 = 649 non-interop + 222 directed transfers', () => {
-  assert.equal(all.length, 871);
-  assert.equal(nonInteropObligations(all).length, 649);
-  assert.equal(directedTransferObligations(all).length, 222);
+test('population: required = non-interop + directed transfers (figures in tests/harness/v8/population.ts)', () => {
+  assert.equal(all.length, V8.required);
+  assert.equal(nonInteropObligations(all).length, V8.nonInterop);
+  assert.equal(directedTransferObligations(all).length, V8.interop);
 });
 
 test('S1.3 population: no D-050 row has an R_err obligation; PSS-VERIFY has 6 R_interop and no sign-side one', () => {

@@ -23,6 +23,7 @@ import { auditRegistry } from '../../harness/phase-c/interop-eligibility/resolve
 import { allRegistryEntryHashes } from '../../harness/evidence/registry-binding.js';
 import type { MutationInstanceResult } from '../../harness/evidence/mutation-instance-result.js';
 import type { RelationApplicability } from '../../harness/schema/registry-types.js';
+import { V8 } from './v8/population.js'; // v8: current population figures, with their history
 
 const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
 
@@ -137,8 +138,8 @@ test('M3.6.3: the instrument reports the frozen figures', () => {
   assert.equal(rc.planned, 1641);
   // M3.7.1 -- D13 repaired. These were 1416/225 under the pre-H13 definition
   // of Required; the counter now consumes isRequiredEvidence itself.
-  assert.equal(rc.required, 871);
-  assert.equal(rc.notRequiredDistinct, 770); // v8 S1.3
+  assert.equal(rc.required, V8.required);
+  assert.equal(rc.notRequiredDistinct, V8.notRequiredDistinct); // v8 S1.3
   // The union over THREE causes, never the sum.
   const union =
     rc.notRequiredContractuallyNonEligible + rc.notRequiredStructurallyNonComparable + rc.notRequiredNotExecutable

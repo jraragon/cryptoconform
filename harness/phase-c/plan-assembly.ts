@@ -233,25 +233,17 @@ export function assembleStructuralPlan(pool: FrozenMaterialPool): StructuralExec
             si.stimulusInstanceId === 'decrypt-with-public' &&
             e.relation === 'R_interop';
 
-          // M3-reopen-v5: the Chromium RSA serialization production import
-          // bridge returns native WebCrypto error text but does not expose the
-          // SDK error class required by R_err. Keep the Crypto++ and
-          // Bouncy Castle import scopes, which do expose errorClass, and mark
-          // only the Chromium single-backend R_err scope non-executable.
-          const serializationChromiumErrClassNotExposed =
-            (entry.operation === 'rsa-ser' || entry.operation === 'ec-ser') &&
-            e.relation === 'R_err' &&
-            e.scope.kind === 'single-backend' &&
-            e.scope.backend.sourcePin === CHROMIUM_WEBCRYPTO.sourcePin;
+          // v8 / DV-8: the M3-reopen-v5 exception that marked the Chromium
+          // serialization R_err scope non-executable is withdrawn. Chromium now
+          // runs serialization through the SDK route (Accept_C), which exposes
+          // the SDK error class exactly as Crypto++ and Bouncy Castle do.
 
           return {
             relation: e.relation,
             scope: e.scope,
             state: directionNotMaterializable
               ? { kind: 'structurally-not-executable', reason: 'direction-not-materializable' }
-              : serializationChromiumErrClassNotExposed
-                ? { kind: 'structurally-not-executable', reason: 'stimulus-not-expressible' }
-                : stateForScope(e.scope, executable),
+              : stateForScope(e.scope, executable),
           };
         }),
       };

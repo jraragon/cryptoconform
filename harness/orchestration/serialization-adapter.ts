@@ -134,7 +134,10 @@ export function makeSerializationAdapter(
         : typeof r.exportError === 'string' ? r.exportError
           : typeof r.errorMessage === 'string' ? r.errorMessage : undefined;
       return {
-        subject: { backend: entry.backend, direction: entry.role, path: 'native' },
+        // v8 / DV-8: the layer is what the wiring DECLARES it ran, not a
+        // constant. Every dispatched serialization wiring now runs the SDK
+        // route; the layer gate refuses a run in which any does not.
+        subject: { backend: entry.backend, direction: entry.role, path: r.layer === 'sdk' ? 'sdk' : 'native' },
         input: { kind: `${entry.operation}-${entry.role}` },
         ...(artifactHex === undefined ? {} : { output: { kind: 'canonical-serialization', bytes: artifactHex } }),
         ...(importCheck === undefined ? {} : { output: { kind: 'import-material-check', bytes: importCheck } }),

@@ -76,14 +76,16 @@ function roleFor(operation: OperationId, artifactSide: boolean) {
 }
 
 /** The artifact role a serialization class's own container declares. */
-function serializationRole(o: BoundObligation, fixture: any, pool: FrozenMaterialPool): 'public' | 'private' | undefined {
+function serializationRole(o: BoundObligation, fixture: any, pool: FrozenMaterialPool, baseFixture?: any): 'public' | 'private' | undefined {
   if (o.operation !== 'rsa-ser' && o.operation !== 'ec-ser') return undefined;
   try {
     return o.operation === 'rsa-ser'
       ? rsaArtifactProducerRole(o.mutationId, o.stimulusInstanceId, pool)
       : ecArtifactProducerRole(o.mutationId, o.stimulusInstanceId, pool);
   } catch {
-    return fixture?.role ?? fixture?.requestedRole;
+    // v8 / DV-7: a validity stimulus is an artifact built from a MATERIAL
+    // fixture; its role is the material's.
+    return fixture?.role ?? fixture?.requestedRole ?? baseFixture?.role;
   }
 }
 
@@ -99,7 +101,7 @@ export function wireObligation(o: BoundObligation, pool: FrozenMaterialPool): Cl
     || mutated?.['signature'] !== undefined
     || mutated?.['ciphertext'] !== undefined;
   const role = roleFor(o.operation, artifactSide);
-  const artifactRole = serializationRole(o, mutated, pool);
+  const artifactRole = serializationRole(o, mutated, pool, baseFixture);
   const material = (o.binding as { material?: any }).material;
 
   // A declarative stimulus: no operational input, so no operational route.

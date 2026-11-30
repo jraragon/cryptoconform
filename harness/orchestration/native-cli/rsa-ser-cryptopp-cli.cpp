@@ -7,7 +7,7 @@
 // Usage:
 //   rsa-ser-cryptopp-cli roundtrip <role> <nHex> <eHex> <dHex-or-empty> <pHex-or-empty> <qHex-or-empty> <dPHex-or-empty> <dQHex-or-empty> <qInvHex-or-empty>
 //   rsa-ser-cryptopp-cli export <role> <nHex> <eHex> <dHex-or-empty> <pHex-or-empty> <qHex-or-empty> <dPHex-or-empty> <dQHex-or-empty> <qInvHex-or-empty>
-//   rsa-ser-cryptopp-cli import <role> <artifactHex> <expectedNHex> <expectedEHex> <expectedDHex-or-empty> <expectedPHex-or-empty> <expectedQHex-or-empty>
+//   rsa-ser-cryptopp-cli import <role> <artifactHex>     (v8: reports every recovered component)
 //
 // 'import' is the M2.5.3.4 addition: takes an artifact PRODUCED BY ANOTHER
 // BACKEND verbatim (never re-encoded here) and imports it through this
@@ -49,6 +49,11 @@ std::string hexFromBytes(const std::vector<uint8_t>& bytes) {
   for (uint8_t b : bytes) { hex += digits[b >> 4]; hex += digits[b & 0xf]; }
   return hex;
 }
+std::string hexFromInteger(const CryptoPP::Integer& i) {
+  std::vector<uint8_t> buf(i.MinEncodedSize());
+  i.Encode(buf.data(), buf.size());
+  return hexFromBytes(buf);
+}
 std::string jsonEscape(const std::string& s) {
   std::string out;
   for (char c : s) { if (c == '"' || c == '\\') out += '\\'; out += c; }
@@ -81,19 +86,22 @@ int main(int argc, char** argv) {
   }
 
   if (mode == "import") {
-    if (argc != 9) { std::fprintf(stderr, "usage: %s import <role> <artifactHex> <expectedNHex> <expectedEHex> <expectedDHex-or-empty> <expectedPHex-or-empty> <expectedQHex-or-empty>\n", argv[0]); return 2; }
+    // v8 (S1.4): the import reports EVERY recovered component; the material
+    // comparison is made once, in TypeScript, identically for all three
+    // backends (v7 compared n,e,d,p,q here, n,e,d,p in BC and n,e in Chromium).
+    if (argc != 4) { std::fprintf(stderr, "usage: %s import <role> <artifactHex>\n", argv[0]); return 2; }
     std::string role = argv[2];
     try {
       std::vector<uint8_t> artifact = bytesFromHex(argv[3]); // the OTHER backend's own literal artifact bytes, never re-encoded here
-      CryptoPP::Integer expectedN = integerFromHex(argv[4]);
-      CryptoPP::Integer expectedE = integerFromHex(argv[5]);
-      CryptoPP::Integer expectedD = integerFromHex(argv[6]);
-      CryptoPP::Integer expectedP = integerFromHex(argv[7]);
-      CryptoPP::Integer expectedQ = integerFromHex(argv[8]);
-      paper4::RsaKeyMaterial recovered = paper4::ImportRsaSerCryptoPP(artifact, role);
-      bool preserved = recovered.n == expectedN && recovered.e == expectedE &&
-        (role != "private" || (recovered.d == expectedD && recovered.p == expectedP && recovered.q == expectedQ));
-      std::printf("{\"importOk\":true,\"materialPreserved\":%s}\n", preserved ? "true" : "false");
+      paper4::RsaKeyMaterial r = paper4::ImportRsaSerCryptoPP(artifact, role);
+      if (role == "private") {
+        std::printf("{\"importOk\":true,\"recovered\":{\"n\":\"%s\",\"e\":\"%s\",\"d\":\"%s\",\"p\":\"%s\",\"q\":\"%s\",\"dP\":\"%s\",\"dQ\":\"%s\",\"qInv\":\"%s\"}}\n",
+          hexFromInteger(r.n).c_str(), hexFromInteger(r.e).c_str(), hexFromInteger(r.d).c_str(), hexFromInteger(r.p).c_str(),
+          hexFromInteger(r.q).c_str(), hexFromInteger(r.dP).c_str(), hexFromInteger(r.dQ).c_str(), hexFromInteger(r.qInv).c_str());
+      } else {
+        std::printf("{\"importOk\":true,\"recovered\":{\"n\":\"%s\",\"e\":\"%s\"}}\n",
+          hexFromInteger(r.n).c_str(), hexFromInteger(r.e).c_str());
+      }
     } catch (const paper4::RsaSerError& err) {
       std::printf("{\"importOk\":false,\"errorClass\":\"%s\",\"detail\":\"%s\"}\n", jsonEscape(err.errorClass).c_str(), jsonEscape(err.detail).c_str());
     } catch (const std::exception& ex) {

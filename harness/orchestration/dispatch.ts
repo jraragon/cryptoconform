@@ -109,15 +109,16 @@ export const DISPATCH_TABLE: readonly DispatchEntry[] = Object.freeze([
   e('pss', B.bc, 'sign', 'execution-adapter-factory', 'makePssSignBouncyCastleAdapter', 'pss-native-wiring'),
   e('pss', B.bc, 'verify', 'execution-adapter-factory', 'makePssVerifyBouncyCastleAdapter', 'pss-native-wiring'),
   // RSA key serialization
-  e('rsa-ser', B.chromium, 'export', 'roundtrip-function', 'rsaSerExportChromium', 'rsa-ser-chromium-wiring'),
-  e('rsa-ser', B.chromium, 'import', 'roundtrip-function', 'rsaSerImportChromium', 'rsa-ser-chromium-wiring'),
+  // v8 / DV-8: Chromium serialization through the SDK route, like Crypto++ and BC.
+  e('rsa-ser', B.chromium, 'export', 'roundtrip-function', 'rsaSerSdkExportChromium', 'serialization-sdk-chromium-wiring'),
+  e('rsa-ser', B.chromium, 'import', 'roundtrip-function', 'rsaSerSdkImportChromium', 'serialization-sdk-chromium-wiring'),
   e('rsa-ser', B.cryptopp, 'export', 'roundtrip-function', 'rsaSerExportCryptopp', 'rsa-ser-native-wiring'),
   e('rsa-ser', B.cryptopp, 'import', 'roundtrip-function', 'rsaSerImportCryptopp', 'rsa-ser-native-wiring'),
   e('rsa-ser', B.bc, 'export', 'roundtrip-function', 'rsaSerExportBouncyCastle', 'rsa-ser-native-wiring'),
   e('rsa-ser', B.bc, 'import', 'roundtrip-function', 'rsaSerImportBouncyCastle', 'rsa-ser-native-wiring'),
   // EC key serialization
-  e('ec-ser', B.chromium, 'export', 'roundtrip-function', 'ecSerExportChromium', 'ec-ser-chromium-wiring'),
-  e('ec-ser', B.chromium, 'import', 'roundtrip-function', 'ecSerImportChromium', 'ec-ser-chromium-wiring'),
+  e('ec-ser', B.chromium, 'export', 'roundtrip-function', 'ecSerSdkExportChromium', 'serialization-sdk-chromium-wiring'),
+  e('ec-ser', B.chromium, 'import', 'roundtrip-function', 'ecSerSdkImportChromium', 'serialization-sdk-chromium-wiring'),
   e('ec-ser', B.cryptopp, 'export', 'roundtrip-function', 'ecSerExportCryptopp', 'ec-ser-native-wiring'),
   e('ec-ser', B.cryptopp, 'import', 'roundtrip-function', 'ecSerImportCryptopp', 'ec-ser-native-wiring'),
   e('ec-ser', B.bc, 'export', 'roundtrip-function', 'ecSerExportBouncyCastle', 'ec-ser-native-wiring'),

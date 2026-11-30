@@ -9,7 +9,9 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { CRYPTOPP, BOUNCY_CASTLE } from '../schema/backend-identity.js';
 import type { RsaKeyHexMaterial } from './rsa-ser-chromium-wiring.js';
+import { rsaMaterialPreserved } from './serialization-material.js';
 
+/* eslint-disable @typescript-eslint/no-explicit-any */
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const NATIVE_BUILD_DIR = path.join(__dirname, 'native-build');
 const CRYPTOPP_CLI = path.join(NATIVE_BUILD_DIR, 'rsa-ser-cryptopp-cli');
@@ -66,12 +68,14 @@ export async function rsaSerRoundtripBouncyCastle(material: RsaKeyHexMaterial): 
 
 export interface RsaSerExportOnlyResult {
   readonly backend: typeof CRYPTOPP | typeof BOUNCY_CASTLE;
+  readonly layer?: 'sdk';
   readonly exportOk: boolean;
   readonly artifactHex?: string;
   readonly exportError?: string;
 }
 export interface RsaSerImportOnlyResult {
   readonly backend: typeof CRYPTOPP | typeof BOUNCY_CASTLE;
+  readonly layer?: 'sdk';
   readonly importOk: boolean;
   readonly materialPreserved?: boolean;
   readonly errorClass?: string;
@@ -80,17 +84,24 @@ export interface RsaSerImportOnlyResult {
 
 export async function rsaSerExportCryptopp(material: RsaKeyHexMaterial): Promise<RsaSerExportOnlyResult> {
   const raw = JSON.parse(await runCli(CRYPTOPP_CLI, ['export', material.role, material.nHex, material.eHex, material.dHex ?? '', material.pHex ?? '', material.qHex ?? '', material.dpHex ?? '', material.dqHex ?? '', material.qiHex ?? '']));
-  return { backend: CRYPTOPP, ...raw };
+  return { backend: CRYPTOPP, ...raw, layer: 'sdk' };
+}
+// v8 (S1.4): the CLI reports every recovered component; materialPreserved is
+// decided once, in serialization-material.ts, identically for all backends.
+function withPreservation(raw: any, role: 'public' | 'private', expected: RsaKeyHexMaterial): any {
+  if (raw.importOk !== true) return raw;
+  const { recovered, ...rest } = raw;
+  return { ...rest, materialPreserved: rsaMaterialPreserved(role, expected, recovered) };
 }
 export async function rsaSerImportCryptopp(role: 'public' | 'private', artifactHex: string, expected: RsaKeyHexMaterial): Promise<RsaSerImportOnlyResult> {
-  const raw = JSON.parse(await runCli(CRYPTOPP_CLI, ['import', role, artifactHex, expected.nHex, expected.eHex, expected.dHex ?? '', expected.pHex ?? '', expected.qHex ?? '']));
-  return { backend: CRYPTOPP, ...raw };
+  const raw = JSON.parse(await runCli(CRYPTOPP_CLI, ['import', role, artifactHex]));
+  return { backend: CRYPTOPP, ...withPreservation(raw, role, expected), layer: 'sdk' };
 }
 export async function rsaSerExportBouncyCastle(material: RsaKeyHexMaterial): Promise<RsaSerExportOnlyResult> {
   const raw = JSON.parse(await runCli('java', ['-cp', BC_CLASSPATH, 'RsaSerBouncyCastleCli', 'export', material.role, material.nHex, material.eHex, material.dHex ?? '', material.pHex ?? '', material.qHex ?? '', material.dpHex ?? '', material.dqHex ?? '', material.qiHex ?? '']));
-  return { backend: BOUNCY_CASTLE, ...raw };
+  return { backend: BOUNCY_CASTLE, ...raw, layer: 'sdk' };
 }
 export async function rsaSerImportBouncyCastle(role: 'public' | 'private', artifactHex: string, expected: RsaKeyHexMaterial): Promise<RsaSerImportOnlyResult> {
-  const raw = JSON.parse(await runCli('java', ['-cp', BC_CLASSPATH, 'RsaSerBouncyCastleCli', 'import', role, artifactHex, expected.nHex, expected.eHex, expected.dHex ?? '', expected.pHex ?? '']));
-  return { backend: BOUNCY_CASTLE, ...raw };
+  const raw = JSON.parse(await runCli('java', ['-cp', BC_CLASSPATH, 'RsaSerBouncyCastleCli', 'import', role, artifactHex]));
+  return { backend: BOUNCY_CASTLE, ...withPreservation(raw, role, expected), layer: 'sdk' };
 }

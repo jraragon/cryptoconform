@@ -29,7 +29,8 @@ import { assembleConsumerInput } from './consumer-input.js';
 import { contrastClaim, type ResolvedClaim } from '../capability/capability-acquisition.js';
 import { isArtifactBearing, isConsumerSideRequestStimulus } from './producer-stimulus-identity.js';
 import { declaredProducerInputForConsumerRequest, mutateFreshArtifact, producerInputFor, realizeConsumerMaterial } from './artifact-side-producer.js';
-import { realizeMutatedRsaSerMaterial, realizeRsaSerMaterial } from './wiring-realization.js';
+import { realizeMutatedEcSerMaterial, realizeMutatedRsaSerMaterial, realizeRsaSerMaterial } from './wiring-realization.js';
+import { isValidityImportClass, rawValidityMutation } from './mutation-index.js';
 import type { BoundMaterial } from './execution-binding.js';
 import { runTransfer } from '../orchestration/interop-transfer.js';
 import type { BackendIdentity } from '../schema/backend-identity.js';
@@ -336,6 +337,26 @@ export function makeResolve<TFixture, TNativeRecord>(
               const bytesHex = (execution.output as { bytes?: string } | undefined)?.bytes;
               if (bytesHex === undefined) {
                 throw new ResolveGlueError(`${ctx.mutationId}: the producer emitted no artifact over the declared input.`);
+              }
+              return { bytesHex, execution };
+            }
+            // v8 / DV-7: an import-validity class. The PRODUCER's own SDK
+            // export serializes the invalid material (SDK exports perform no
+            // admission check), and the consumer imports what it produced.
+            // The intervention is the frozen one; only the encoder differs from
+            // the non-interop stimulus, and here it is the producer's own.
+            if (isValidityImportClass(ctx.mutationId)) {
+              const invalid = rawValidityMutation(ctx.mutationId)(ctx.baseFixture, ctx.stimulusInstanceId);
+              const execution = await ctx.runOnInput(
+                t.producerAdapter,
+                (t.operation === 'rsa-ser'
+                  ? realizeMutatedRsaSerMaterial(invalid)
+                  : realizeMutatedEcSerMaterial(invalid)) as never,
+                'interop-produce',
+              );
+              const bytesHex = (execution.output as { bytes?: string } | undefined)?.bytes;
+              if (bytesHex === undefined) {
+                throw new ResolveGlueError(`${ctx.mutationId}: the producer's SDK export emitted no container for the invalid material.`);
               }
               return { bytesHex, execution };
             }

@@ -341,6 +341,15 @@ export function ecSerializationRole(
     mutate: (fixture: unknown, stimulusInstanceId: string) => unknown;
   }).mutate(base, stimulusInstanceId);
 
+  // v8 / DV-7: a material fixture's role is the role of the container the
+  // stimulus will hold -- also for the import-validity classes, whose
+  // stimulus is that material encoded as an artifact (the intervention never
+  // changes the role).
+  const baseRole = (base as { role?: unknown; artifact?: unknown });
+  if (baseRole.artifact === undefined && (baseRole.role === 'public' || baseRole.role === 'private')) {
+    return baseRole.role;
+  }
+
   if (mutated !== null && typeof mutated === 'object') {
     const candidate = mutated as {
       readonly artifact?: unknown;

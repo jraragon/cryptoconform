@@ -23,6 +23,7 @@ import { wrapSerializationExecution } from '../../../harness/evidence/serializat
 import { recountPlan } from '../../../harness/phase-c/plan-binding-audit.js';
 import { BOUNCY_CASTLE, CHROMIUM_WEBCRYPTO, CRYPTOPP } from '../../../harness/schema/backend-identity.js';
 import type { ObservationScope } from '../../../harness/evidence/observation-scope.js';
+import { V8 } from '../v8/population.js'; // v8: current population figures, with their history
 
 const pool = loadFrozenMaterialPool();
 const plan = assembleStructuralPlan(pool);
@@ -55,17 +56,17 @@ test('M3.7.2: the binder agrees with recountPlan, because both consume one predi
 test('M3.7.2: 886 = 670 non-interop + 216 directed-transfer', () => {
   const ni = nonInteropObligations(all);
   const dt = directedTransferObligations(all);
-  assert.equal(all.length, 871); // final M3-reopen-v5 population
-  assert.equal(ni.length, 649);
-  assert.equal(dt.length, 222);
+  assert.equal(all.length, V8.required); // final M3-reopen-v5 population
+  assert.equal(ni.length, V8.nonInterop);
+  assert.equal(dt.length, V8.interop);
   assert.equal(ni.length + dt.length, all.length);
 });
 
 test('M3.7.2: the non-interop breakdown sums to 670', () => {
   const byRel: Record<string, number> = {};
   for (const o of nonInteropObligations(all)) byRel[o.relation] = (byRel[o.relation] ?? 0) + 1;
-  assert.deepEqual(byRel, { R_cap: 238, R_val: 206, R_byte: 42, R_ser: 90, R_err: 73 });
-  assert.equal(Object.values(byRel).reduce((a, b) => a + b, 0), 649);
+  assert.deepEqual(byRel, (({ R_interop: _i, ...ni }) => ni)(V8.requiredByRelation));
+  assert.equal(Object.values(byRel).reduce((a, b) => a + b, 0), V8.nonInterop);
 });
 
 test('M3.7.2: every obligation is bound -- none is left without a binding', () => {
@@ -103,7 +104,7 @@ test('M3.7.2: R_byte binds as a symmetric backend-set, with both backends from t
 
 test('M3.7.2: R_interop binds as a DIRECTED transfer with explicit roles', () => {
   const dt = directedTransferObligations(all);
-  assert.equal(dt.length, 222);
+  assert.equal(dt.length, V8.interop);
   for (const o of dt) {
     if (o.binding.kind !== 'directed-transfer') throw new Error('unreachable');
     assert.equal(o.scope.kind, 'backend-pair');
@@ -124,7 +125,7 @@ test('M3.7.2: A->B and B->A are bound as DISTINCT obligations', () => {
     if (o.binding.kind !== 'directed-transfer') throw new Error('unreachable');
     return `${o.mutationId}::${o.stimulusInstanceId}::${o.binding.from.family}->${o.binding.to.family}`;
   }));
-  assert.equal(keys.size, 222, 'no direction may collapse into its reverse');
+  assert.equal(keys.size, V8.interop, 'no direction may collapse into its reverse');
 });
 
 // =====================================================================
@@ -137,9 +138,9 @@ test('M3.7.2: the directed-transfer population remains its own query, so no tota
   // What it protected survives and is what is asserted now: the count is
   // still its own query, so a bound obligation can never be quoted inside a
   // total as though it were something else -- the ambiguity D13 was.
-  assert.equal(directedTransferObligations(all).length, 222);
-  assert.equal(nonInteropObligations(all).length, 649);
-  assert.equal(all.length, 871); // final M3-reopen-v5 population
+  assert.equal(directedTransferObligations(all).length, V8.interop);
+  assert.equal(nonInteropObligations(all).length, V8.nonInterop);
+  assert.equal(all.length, V8.required); // final M3-reopen-v5 population
   const glue = readFileSync(new URL('../../../harness/phase-c/resolve-glue.ts', import.meta.url), 'utf8');
   // And the refusal is NOT removed: it now guards the absence of the binding
   // rather than the relation, so an interop claim still cannot be assembled

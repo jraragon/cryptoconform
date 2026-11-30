@@ -37,6 +37,7 @@
 // or completion. D14 forbids adaptive inspection, and a mode that changed any
 // of those would be exactly that.
 
+import { assertSerializationLayerHomogeneity } from './serialization-layer-gate.js';
 import type { OperationId } from '../schema/capability.js';
 import type { RelationId } from '../schema/registry-types.js';
 import { scopeEquals } from '../evidence/observation-scope.js';
@@ -371,6 +372,10 @@ export async function runScoredExecution(params: {
   /** Restricts the run to these blocks. Validation only; scored runs take all six. */
   readonly onlyOperations?: readonly OperationId[];
 }): Promise<ScoredRunResult> {
+  // v8 / DV-8: no obligation executes unless every backend runs serialization
+  // through the SDK layer, by declaration and by behaviour.
+  await assertSerializationLayerHomogeneity(params.pool);
+
   const structural = assembleStructuralPlan(params.pool);
   const required = bindRequiredObligations(structural, params.pool);
 

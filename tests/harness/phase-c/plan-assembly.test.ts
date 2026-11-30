@@ -13,6 +13,7 @@ import { MUTATION_REGISTRY } from '../../../harness/registry/mutations.js';
 import { APPLICABILITY_MATRIX } from '../../../harness/applicability/matrix.js';
 import { MUTATION_INDEX } from '../../../harness/phase-c/mutation-index.js';
 import { scopeEquals } from '../../../harness/evidence/observation-scope.js';
+import { V8 } from '../v8/population.js'; // v8: current population figures, with their history
 
 const pool = loadFrozenMaterialPool();
 const plan = assembleStructuralPlan(pool);
@@ -76,8 +77,8 @@ test('b-3.5: 1641 = 1499 required-state + 142 structurally-not-executable', () =
   // its executability is C(k,2) rather than k. The observation TOTAL is
   // unchanged; only the required/NX split moved.
   const c = planCardinality(plan);
-  assert.equal(c.required, 1499);
-  assert.equal(c.notExecutable, 142);
+  assert.equal(c.required, V8.requiredState);
+  assert.equal(c.notExecutable, V8.structurallyNotExecutable);
   assert.equal(c.required + c.notExecutable, c.plannedObservations);
 });
 
@@ -275,7 +276,7 @@ test('M3-H9.3a-3.1: a non-executable entry always states a reason; a required on
       }
     }
   }
-  assert.equal(withReason, 142, 'every one of the 142 non-executable observations is now explained');
+  assert.equal(withReason, V8.structurallyNotExecutable, 'every non-executable observation is explained');
 });
 
 test('M3-H9.3a-3.1: the vocabulary is the frozen NonExecution.reason, not a parallel one', () => {
@@ -291,7 +292,11 @@ test('M3-H9.3a-3.1: the vocabulary is the frozen NonExecution.reason, not a para
   }
 });
 
-test('M3-H9.3a-3.1: the reopened plan uses exactly the three frozen non-execution reasons', () => {
+// v8 / DV-8: 'stimulus-not-expressible' was used only by the M3-reopen-v5
+// Chromium serialization R_err exception, withdrawn now that Chromium runs the
+// SDK route. It stays in the frozen vocabulary (test above); the plan simply
+// no longer needs it.
+test('M3-H9.3a-3.1: the plan uses only frozen non-execution reasons (two of three after DV-8)', () => {
   const reasons = new Set<string>();
   for (const cls of plan.classes) {
     for (const si of cls.stimulusInstances) {
@@ -303,6 +308,5 @@ test('M3-H9.3a-3.1: the reopened plan uses exactly the three frozen non-executio
   assert.deepEqual([...reasons].sort(), [
     'backend-capability-absent',
     'direction-not-materializable',
-    'stimulus-not-expressible',
   ]);
 });

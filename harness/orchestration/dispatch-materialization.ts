@@ -35,12 +35,13 @@ import {
   makePssSignCryptoppAdapter, makePssVerifyCryptoppAdapter,
   makePssSignBouncyCastleAdapter, makePssVerifyBouncyCastleAdapter,
 } from './pss-native-wiring.js';
-import { rsaSerExportChromium, rsaSerImportChromium } from './rsa-ser-chromium-wiring.js';
 import {
   rsaSerExportCryptopp, rsaSerImportCryptopp,
   rsaSerExportBouncyCastle, rsaSerImportBouncyCastle,
 } from './rsa-ser-native-wiring.js';
-import { ecSerExportChromium, ecSerImportChromium } from './ec-ser-chromium-wiring.js';
+import {
+  rsaSerSdkExportChromium, rsaSerSdkImportChromium, ecSerSdkExportChromium, ecSerSdkImportChromium,
+} from './serialization-sdk-chromium-wiring.js';
 import {
   ecSerExportCryptopp, ecSerImportCryptopp,
   ecSerExportBouncyCastle, ecSerImportBouncyCastle,
@@ -65,10 +66,10 @@ const BY_SYMBOL: Readonly<Record<string, unknown>> = Object.freeze({
   makePssSignChromiumAdapter, makePssVerifyChromiumAdapter,
   makePssSignCryptoppAdapter, makePssVerifyCryptoppAdapter,
   makePssSignBouncyCastleAdapter, makePssVerifyBouncyCastleAdapter,
-  rsaSerExportChromium, rsaSerImportChromium,
+  rsaSerSdkExportChromium, rsaSerSdkImportChromium,
   rsaSerExportCryptopp, rsaSerImportCryptopp,
   rsaSerExportBouncyCastle, rsaSerImportBouncyCastle,
-  ecSerExportChromium, ecSerImportChromium,
+  ecSerSdkExportChromium, ecSerSdkImportChromium,
   ecSerExportCryptopp, ecSerImportCryptopp,
   ecSerExportBouncyCastle, ecSerImportBouncyCastle,
 });

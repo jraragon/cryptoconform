@@ -18,6 +18,7 @@ import { BOUNCY_CASTLE, CHROMIUM_WEBCRYPTO, CRYPTOPP } from '../../../../harness
 import type { BackendIdentity } from '../../../../harness/schema/backend-identity.js';
 import type { ExecutionEvidence } from '../../../../harness/evidence/execution-evidence.js';
 import type { RelationId } from '../../../../harness/schema/registry-types.js';
+import { V8 } from '../../v8/population.js'; // v8: current population figures, with their history
 
 const plan = assembleStructuralPlan(loadFrozenMaterialPool());
 
@@ -229,7 +230,7 @@ test('C3: a malformed experiment PROPAGATES -- it is not filed as insufficient-e
 test('C3: the recount is unchanged -- wiring adds no obligation and removes none', () => {
   const r = recountPlan(plan);
   assert.equal(r.planned, 1641);
-  assert.equal(r.required, 871);    // M3-reopen-v5 normative Required; v8 S1.3 (DV-4/DV-5): 886 -> 871
-  assert.equal(r.notRequiredDistinct, 770);
+  assert.equal(r.required, V8.required);    // M3-reopen-v5 normative Required; v8 S1.3 (DV-4/DV-5): 886 -> V8.required
+  assert.equal(r.notRequiredDistinct, V8.notRequiredDistinct);
   assert.equal(r.required + r.notRequiredDistinct, r.planned);
 });

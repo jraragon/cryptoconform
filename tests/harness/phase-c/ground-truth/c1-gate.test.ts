@@ -17,7 +17,10 @@ import { APPLICABILITY_MATRIX } from '../../../../harness/applicability/matrix.j
 import { resolveInteropEligibility } from '../../../../harness/phase-c/interop-eligibility/resolve.js';
 import { loadFrozenMaterialPool } from '../../../../harness/phase-c/material/load.js';
 import { getFixtureResolver } from '../../../../harness/phase-c/fixture-index.js';
-import { getMutationImplementation } from '../../../../harness/phase-c/mutation-index.js';
+import { RAW_MUTATION_INDEX } from '../../../../harness/phase-c/mutation-index.js';
+// v8 / DV-7: these tests check the FROZEN intervention itself (material in,
+// material out), so they read the raw index, not the composed stimulus index.
+const getMutationImplementation = (id: string) => RAW_MUTATION_INDEX.get(id)!;
 import * as HKDF from '../../../../src/contract/hkdf.js';
 import * as GCM from '../../../../src/contract/gcm.js';
 import * as OAEP from '../../../../src/contract/oaep.js';

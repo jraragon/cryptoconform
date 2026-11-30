@@ -20,6 +20,7 @@ import { assembleStructuralPlan, planCardinality } from '../../../harness/phase-
 import { loadFrozenMaterialPool } from '../../../harness/phase-c/material/load.js';
 import { isRequiredEvidence, type PlannedObservation } from '../../../harness/evidence/mutation-instance-result.js';
 import { structurallyNonComparableRelations } from '../../../harness/phase-c/structural-comparability.js';
+import { V8 } from '../v8/population.js'; // v8: current population figures, with their history
 
 const plan = assembleStructuralPlan(loadFrozenMaterialPool());
 
@@ -71,7 +72,7 @@ test('D13: the three causes OVERLAP, and the recount says so explicitly', () => 
   assert.ok(sum > rc.notRequiredDistinct, 'the sum overstates; only the union is the population');
   // Every overlap is reported as its own field, so no consumer has to guess.
   assert.equal(rc.overlapNonEligibleAndNotExecutable, 32);
-  assert.equal(rc.overlapNonComparableAndNotExecutable, 63);
+  assert.equal(rc.overlapNonComparableAndNotExecutable, V8.overlapNonComparableAndNotExecutable); // v8 DV-8: 63 -> 41
   assert.equal(rc.overlapNonEligibleAndNonComparable, 0);
 });
 
@@ -84,7 +85,7 @@ test('D13: the two causes keep their distinct provenance', () => {
   // R_err and R_val barriers (156), plus the 18 PSS artifact-side R_interop
   // obligations M3.7-D2 added to the same cause.
   // v8 S1.3: +18 R_err (D-050) +3 R_val (PSS-VERIFY N/A) -6 R_interop (PSS-VERIFY now comparable) = 597.
-  assert.equal(rc.notRequiredStructurallyNonComparable, 597);
+  assert.equal(rc.notRequiredStructurallyNonComparable, V8.notRequiredStructurallyNonComparable);
   assert.equal(rc.overlapNonEligibleAndNonComparable, 0, 'and no observation carries both causes');
 });
 
@@ -93,8 +94,8 @@ test('D13: the historical difference is reconciled, not merely superseded', () =
   // 1416 was the pre-H13 figure. The difference accumulates three repairs,
   // each recorded rather than absorbed into a new number.
   // v8 S1.3 (DV-4/DV-5) is a fourth, recorded repair: 886 -> 871.
-  assert.equal(rc.required, 871);
-  assert.equal(1416 - rc.required, 545);
+  assert.equal(rc.required, V8.required);
+  assert.equal(1416 - rc.required, 1416 - V8.required);
 });
 
 test('D13: required by relation sums to required', () => {
@@ -102,7 +103,7 @@ test('D13: required by relation sums to required', () => {
   const sum = Object.values(rc.requiredByRelation).reduce((a, b) => a + b, 0);
   assert.equal(sum, rc.required);
   assert.deepEqual(rc.requiredByRelation, {
-    R_byte: 42, R_val: 206, R_cap: 238, R_err: 73, R_interop: 222, R_ser: 90, // v8 S1.3
+    ...V8.requiredByRelation, // v8: tests/harness/v8/population.ts
   });
 });
 
@@ -117,8 +118,8 @@ test('planCardinality counts a DIFFERENT thing, and the two must not be confused
   const pc = planCardinality(plan);
   const rc = recountPlan(plan);
   assert.equal(pc.plannedObservations, rc.planned);
-  assert.equal(pc.required, 1499, 'scopes whose executability state is required');
-  assert.equal(rc.required, 871, 'observations that are a normative obligation (v8 S1.3)');
+  assert.equal(pc.required, V8.requiredState, 'scopes whose executability state is required');
+  assert.equal(rc.required, V8.required, 'observations that are a normative obligation (v8 S1.3)');
   assert.notEqual(pc.required, rc.required);
   assert.equal(pc.required + pc.notExecutable, 1641);
 });

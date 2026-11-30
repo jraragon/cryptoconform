@@ -17,6 +17,7 @@ import {
 import { makeResolve } from '../../../harness/phase-c/resolve-glue.js';
 import { CHROMIUM_WEBCRYPTO, CRYPTOPP } from '../../../harness/schema/backend-identity.js';
 import type { OperationId } from '../../../harness/schema/capability.js';
+import { V8 } from '../v8/population.js'; // v8: current population figures, with their history
 
 const pool = loadFrozenMaterialPool();
 const all = bindRequiredObligations(assembleStructuralPlan(pool), pool);
@@ -27,20 +28,20 @@ const interop = directedTransferObligations(all);
 // =====================================================================
 
 test('M3.7.3: 216 interop obligations after the reopen, in the five families', () => {
-  assert.equal(interop.length, 222); // M3.7-D2
+  assert.equal(interop.length, V8.interop); // M3.7-D2
   const byOp: Record<string, number> = {};
   for (const o of interop) byOp[o.operation] = (byOp[o.operation] ?? 0) + 1;
-  assert.deepEqual(byOp, { gcm: 66, oaep: 18, pss: 24, 'rsa-ser': 66, 'ec-ser': 48 });
-  assert.equal(Object.values(byOp).reduce((a, b) => a + b, 0), 222);
+  assert.deepEqual(byOp, { ...V8.interopByOperation });
+  assert.equal(Object.values(byOp).reduce((a, b) => a + b, 0), V8.interop);
   // HKDF has no producer/consumer split, so it carries none.
   assert.ok(!('hkdf' in byOp));
   assert.deepEqual([...INTEROP_FAMILIES].sort(), Object.keys(byOp).sort());
 });
 
 test('M3.7.3: 886 = 670 + 216, all with a resolution path', () => {
-  assert.equal(all.length, 871);
-  assert.equal(nonInteropObligations(all).length, 649);
-  assert.equal(interop.length, 222); // M3.7-D2
+  assert.equal(all.length, V8.required);
+  assert.equal(nonInteropObligations(all).length, V8.nonInterop);
+  assert.equal(interop.length, V8.interop); // M3.7-D2
 });
 
 // =====================================================================

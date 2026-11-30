@@ -10,7 +10,10 @@ import {
 import { FixtureResolutionError } from '../../../../harness/phase-c/fixtures/hkdf-request.js';
 import { loadFrozenMaterialPool, PHASE_C_MATERIAL_IDS, PHASE_C_DERIVED_ARTIFACT_IDS } from '../../../../harness/phase-c/material/load.js';
 import type { Rsa3072KeyPairMaterial } from '../../../../harness/phase-c/material/schema.js';
-import { getMutationImplementation } from '../../../../harness/phase-c/mutation-index.js';
+import { RAW_MUTATION_INDEX } from '../../../../harness/phase-c/mutation-index.js';
+// v8 / DV-7: these tests check the FROZEN intervention itself (material in,
+// material out), so they read the raw index, not the composed stimulus index.
+const getMutationImplementation = (id: string) => RAW_MUTATION_INDEX.get(id)!;
 import { MUTATION_REGISTRY } from '../../../../harness/registry/mutations.js';
 import { importRsaSer } from '../../../../src/contract/rsa-ser.js';
 import type { RsaPrivateMaterial } from '../../../../src/contract/rsa-ser.js';

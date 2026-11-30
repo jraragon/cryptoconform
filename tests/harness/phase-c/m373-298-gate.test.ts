@@ -9,6 +9,8 @@ import { loadFrozenMaterialPool } from '../../../harness/phase-c/material/load.j
 import {
   bindRequiredObligations, directedTransferObligations, nonInteropObligations,
 } from '../../../harness/phase-c/execution-binding.js';
+import { isValidityImportClass, rawValidityMutation } from '../../../harness/phase-c/mutation-index.js';
+import { realizeMutatedEcSerMaterial, realizeMutatedRsaSerMaterial } from '../../../harness/phase-c/wiring-realization.js';
 import { isArtifactBearing, isConsumerSideRequestStimulus } from '../../../harness/phase-c/producer-stimulus-identity.js';
 import { mutateFreshArtifact, producerInputFor, realizeConsumerMaterial } from '../../../harness/phase-c/artifact-side-producer.js';
 import { assembleConsumerInput } from '../../../harness/phase-c/consumer-input.js';
@@ -21,18 +23,19 @@ import { closeChromiumForTests } from '../../../harness/orchestration/hkdf-chrom
 import { rsaArtifactProducerRole } from '../../../harness/phase-c/fixtures/rsa-ser-artifact.js';
 import { gcmConsumedArtifactId } from '../../../harness/phase-c/fixtures/gcm-artifact.js';
 import { rsaSerExportCryptopp, rsaSerExportBouncyCastle } from '../../../harness/orchestration/rsa-ser-native-wiring.js';
-import { rsaSerExportChromium } from '../../../harness/orchestration/rsa-ser-chromium-wiring.js';
 import { ecSerExportCryptopp, ecSerExportBouncyCastle } from '../../../harness/orchestration/ec-ser-native-wiring.js';
-import { ecSerExportChromium } from '../../../harness/orchestration/ec-ser-chromium-wiring.js';
+import { V8 } from '../v8/population.js'; // v8: current population figures, with their history
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const pool = loadFrozenMaterialPool();
 const all = bindRequiredObligations(assembleStructuralPlan(pool), pool);
 const interop = directedTransferObligations(all);
 
+import { ecSerSdkExportChromium, rsaSerSdkExportChromium } from '../../../harness/orchestration/serialization-sdk-chromium-wiring.js';
 const EXPORTERS: any = {
-  'rsa-ser': { chromium: rsaSerExportChromium, cryptopp: rsaSerExportCryptopp, bouncycastle: rsaSerExportBouncyCastle },
-  'ec-ser': { chromium: ecSerExportChromium, cryptopp: ecSerExportCryptopp, bouncycastle: ecSerExportBouncyCastle },
+  'rsa-ser': { chromium: rsaSerSdkExportChromium, // v8 DV-8: the dispatched SDK route
+    cryptopp: rsaSerExportCryptopp, bouncycastle: rsaSerExportBouncyCastle },
+  'ec-ser': { chromium: ecSerSdkExportChromium, cryptopp: ecSerExportCryptopp, bouncycastle: ecSerExportBouncyCastle },
 };
 
 interface Outcome { resolved: boolean; op: string; producerId: string; why?: string }
@@ -58,6 +61,14 @@ async function driveAll(): Promise<Outcome[]> {
         // v8 DV-5: the producer signs the declared message (executed for real
         // in tests/harness/v8/dv4-dv5.test.ts); the consumer gets the mutated request.
         producerId = `${o.mutationId}::${b.from.family}::consumer-side-request`;
+      } else if (isValidityImportClass(o.mutationId)) {
+        // v8 DV-7: the producer's SDK export serializes the invalid material
+        // (executed for real in tests/harness/v8/dv7-dv8.test.ts).
+        const invalid = rawValidityMutation(o.mutationId)(f0, o.stimulusInstanceId) as any;
+        const input = o.operation === 'rsa-ser' ? realizeMutatedRsaSerMaterial(invalid) : realizeMutatedEcSerMaterial(invalid);
+        const r = await EXPORTERS[o.operation][b.from.family](input);
+        if (!r.exportOk) throw new Error(`${o.operation}/${b.from.family} export of the invalid material failed`);
+        producerId = `${o.mutationId}::${b.from.family}::${o.operation}-export-invalid`;
       } else if (isArtifactBearing(mutated)) {
         // The producer role is PROPAGATED from the frozen artifact selection,
         // per operation, never defaulted and never read from the DER.
@@ -107,25 +118,25 @@ const driven = await driveAll();
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 test('M3.7.3 CLOSING: 216 obligations, 216 resolved, 0 unresolved', () => {
-  assert.equal(interop.length, 222);
+  assert.equal(interop.length, V8.interop);
   assert.deepEqual(driven.filter((d) => !d.resolved).map((d) => d.why), []);
-  assert.equal(driven.filter((d) => d.resolved).length, 222);
+  assert.equal(driven.filter((d) => d.resolved).length, V8.interop);
 });
 
 test('M3.7.3 CLOSING: the per-operation breakdown', () => {
   const byOp: Record<string, number> = {};
   for (const d of driven) if (d.resolved) byOp[d.op] = (byOp[d.op] ?? 0) + 1;
-  assert.deepEqual(byOp, { gcm: 66, oaep: 18, pss: 24, 'rsa-ser': 66, 'ec-ser': 48 });
+  assert.deepEqual(byOp, { ...V8.interopByOperation });
 });
 
 test('M3.7.3 CLOSING: 886 required obligations, 670 + 216', () => {
-  assert.equal(all.length, 871);
-  assert.equal(nonInteropObligations(all).length, 649);
+  assert.equal(all.length, V8.required);
+  assert.equal(nonInteropObligations(all).length, V8.nonInterop);
   assert.equal(nonInteropObligations(all).length + interop.length, all.length);
 });
 
 test('M3.7.3 CLOSING: every obligation names a producer identity', () => {
-  assert.equal(driven.filter((d) => d.resolved && d.producerId.length > 0).length, 222);
+  assert.equal(driven.filter((d) => d.resolved && d.producerId.length > 0).length, V8.interop);
 });
 
 test('M3.7.3: the producer role is DERIVED per operation, not defaulted', () => {

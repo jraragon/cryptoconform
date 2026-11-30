@@ -13,6 +13,7 @@ import { MUTATION_REGISTRY } from '../../../harness/registry/mutations.js';
 import { APPLICABILITY_MATRIX } from '../../../harness/applicability/matrix.js';
 import { CHROMIUM_WEBCRYPTO } from '../../../harness/schema/backend-identity.js';
 import type { RelationId } from '../../../harness/schema/registry-types.js';
+import { V8 } from '../v8/population.js'; // v8: current population figures, with their history
 
 const RELS: readonly RelationId[] = ['R_byte', 'R_interop', 'R_ser', 'R_val', 'R_err', 'R_cap'];
 const scope = { kind: 'single-backend', backend: CHROMIUM_WEBCRYPTO } as PlannedObservation['scope'];
@@ -36,14 +37,14 @@ function tally() {
 
 test('H13: the pre-experimental table, derived from frozen premises', () => {
   const t = tally();
-  assert.deepEqual(t['R_byte'], { applicable: 62, nonComparable: 48 });
+  assert.deepEqual(t['R_byte'], V8.h13.R_byte);
   // M3.7-D2 added the artifact-side PSS population to the R_interop barrier.
   // v8 DV-5: PSS-VERIFY-MESSAGE-NORMALIZATION is a consumer-side request, comparable again.
-  assert.deepEqual(t['R_interop'], { applicable: 81, nonComparable: 44 });
-  assert.deepEqual(t['R_ser'], { applicable: 53, nonComparable: 23 });
-  assert.deepEqual(t['R_val'], { applicable: 90, nonComparable: 18 }); // v8 DV-5: R_val N/A on PSS-VERIFY
-  assert.deepEqual(t['R_err'], { applicable: 90, nonComparable: 58 }); // v8 DV-4: six D-050 rows
-  assert.deepEqual(t['R_cap'], { applicable: 90, nonComparable: 6 });
+  assert.deepEqual(t['R_interop'], V8.h13.R_interop);
+  assert.deepEqual(t['R_ser'], V8.h13.R_ser);
+  assert.deepEqual(t['R_val'], V8.h13.R_val); // v8 DV-5: R_val N/A on PSS-VERIFY
+  assert.deepEqual(t['R_err'], V8.h13.R_err); // v8 DV-4: six D-050 rows
+  assert.deepEqual(t['R_cap'], V8.h13.R_cap);
 });
 
 test("H13: 'comparable' is a BOUND, not a promise", () => {

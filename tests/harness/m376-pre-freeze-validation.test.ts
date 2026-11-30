@@ -40,6 +40,7 @@ import { DRY_RUN_OUTPUT_DIR, makeDryRunBundle, persistDryRun, reloadDryRun } fro
 import { CHROMIUM_WEBCRYPTO, CRYPTOPP } from '../../harness/schema/backend-identity.js';
 import type { PlannedObservation } from '../../harness/evidence/mutation-instance-result.js';
 import type { HkdfRequest } from '../../src/contract/hkdf.js';
+import { V8 } from './v8/population.js'; // v8: current population figures, with their history
 
 const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
 const pool = loadFrozenMaterialPool();
@@ -93,11 +94,11 @@ test('M3.7.6: transported snapshot preserves the frozen evidence contracts', () 
 test('M3.7.6: the cardinalities agree across every independent walk', () => {
   const rc = recountPlan(plan);
   assert.equal(rc.planned, 1641);
-  assert.equal(rc.required, 871);
+  assert.equal(rc.required, V8.required);
   assert.equal(all.length, rc.required, 'binder and recount consume one predicate -- the D13 repair');
-  assert.equal(nonInteropObligations(all).length, 649);
-  assert.equal(directedTransferObligations(all).length, 222);
-  assert.equal(649 + 222, 871);
+  assert.equal(nonInteropObligations(all).length, V8.nonInterop);
+  assert.equal(directedTransferObligations(all).length, V8.interop);
+  assert.equal(V8.nonInterop + V8.interop, V8.required);
   assert.equal(rc.required + rc.notRequiredDistinct, rc.planned);
 });
 
@@ -113,7 +114,7 @@ test('M3.7.6: the frozen populations are unchanged', () => {
 test('M3.7.6: R_interop by operation, after D2', () => {
   const byOp: Record<string, number> = {};
   for (const o of directedTransferObligations(all)) byOp[o.operation] = (byOp[o.operation] ?? 0) + 1;
-  assert.deepEqual(byOp, { gcm: 66, oaep: 18, pss: 24, 'rsa-ser': 66, 'ec-ser': 48 });
+  assert.deepEqual(byOp, { ...V8.interopByOperation });
 });
 
 // =====================================================================
@@ -127,9 +128,9 @@ const orderable: OrderableObligation[] = all.map((o) => ({
 
 test('M3.7.6: the D14 order is total over the 886 Required obligations and result-independent', () => {
   const ordered = scoredOrder(orderable);
-  assert.equal(ordered.length, 871);
+  assert.equal(ordered.length, V8.required);
   const keys = ordered.map((o) => `${o.operation}|${o.mutationId}|${o.stimulusInstanceId}|${o.relation}|${o.scopeKey}`);
-  assert.equal(new Set(keys).size, 871, 'total: no ties');
+  assert.equal(new Set(keys).size, V8.required, 'total: no ties');
   const reversed = scoredOrder([...orderable].reverse()).map((o) => `${o.operation}|${o.mutationId}|${o.stimulusInstanceId}|${o.relation}|${o.scopeKey}`);
   assert.deepEqual(keys, reversed);
 });
@@ -175,7 +176,7 @@ test('M3.7.6: the COMPILED artifact reports the repaired figures', () => {
       console.log(JSON.stringify({ classes: p.classes.length, planned: r.planned, required: r.required }));
     });
   `], { cwd: repoRoot, encoding: 'utf8' }).trim();
-  assert.deepEqual(JSON.parse(out.split('\n').pop()!), { classes: 79, planned: 1641, required: 871 });
+  assert.deepEqual(JSON.parse(out.split('\n').pop()!), { classes: 79, planned: 1641, required: V8.required });
 });
 
 // =====================================================================

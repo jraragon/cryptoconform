@@ -15,6 +15,7 @@ import {
 } from '../../../harness/phase-c/producer-stimulus-identity.js';
 import { CT_SWAP_PRODUCER_PLAINTEXT, ctSwapPlaintextBytes } from '../../../harness/phase-c/material/ct-swap-parameter.js';
 import { recountPlan } from '../../../harness/phase-c/plan-binding-audit.js';
+import { V8 } from '../v8/population.js'; // v8: current population figures, with their history
 
 const pool = loadFrozenMaterialPool();
 const plan = assembleStructuralPlan(pool);
@@ -24,21 +25,23 @@ const interop = directedTransferObligations(all);
 test('D2: the repaired cardinality, derived from the predicate', () => {
   assert.equal(all.length, recountPlan(plan).required, 'binder and recount still agree');
   // v8 S1.3 (DV-4/DV-5): -18 R_err (D-050, 6 GCM rows x 3) -3 R_val (PSS-VERIFY) +6 R_interop (PSS-VERIFY)
-  assert.equal(all.length, 871);
-  assert.equal(interop.length, 222);
-  assert.equal(nonInteropObligations(all).length, 649, 'non-interop is untouched by D2 (v8 DV-4/DV-5 move it)');
+  assert.equal(all.length, V8.required);
+  assert.equal(interop.length, V8.interop);
+  assert.equal(nonInteropObligations(all).length, V8.nonInterop, 'non-interop is untouched by D2 (v8 DV-4/DV-5 move it)');
 });
 
 test('D2: the loss is exactly the PSS artifact-side population', () => {
   const byOp: Record<string, number> = {};
   for (const o of interop) byOp[o.operation] = (byOp[o.operation] ?? 0) + 1;
   // v8 DV-5: PSS-VERIFY-MESSAGE-NORMALIZATION is a consumer-side request, not artifact-side, so it is not lost.
-  assert.deepEqual(byOp, { gcm: 66, oaep: 18, pss: 24, 'rsa-ser': 66, 'ec-ser': 48 });
+  assert.deepEqual(byOp, { ...V8.interopByOperation });
   // GCM and RSA-ser keep every obligation, including the 12 C-T-swap. EC-ser
   // loses 6 to M3.8.2's adapter-transform rule, not to D2.
+  // v8 DV-7: rsa-ser 66 -> 108 and ec-ser 48 -> 66 come from the ten validity
+  // stimuli, now import artifacts (+6 directed transfers each); D2 loses none.
   assert.equal(byOp['gcm'], 66);
-  assert.equal(byOp['rsa-ser'], 66);
-  assert.equal(byOp['ec-ser'], 48);
+  assert.equal(byOp['rsa-ser'], V8.interopByOperation['rsa-ser']);
+  assert.equal(byOp['ec-ser'], V8.interopByOperation['ec-ser']);
 });
 
 test('D2: the exclusion comes from the GENERAL property, not from a class list', () => {

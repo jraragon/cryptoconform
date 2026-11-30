@@ -19,6 +19,7 @@ import { ALL_BACKENDS, BOUNCY_CASTLE, CHROMIUM_WEBCRYPTO, CRYPTOPP } from '../..
 import type { BackendIdentity } from '../../../../harness/schema/backend-identity.js';
 import type { OperationId } from '../../../../harness/schema/capability.js';
 import type { ExecutionEvidence } from '../../../../harness/evidence/execution-evidence.js';
+import { V8 } from '../../v8/population.js'; // v8: current population figures, with their history
 
 const pool = loadFrozenMaterialPool();
 const plan = assembleStructuralPlan(pool);
@@ -200,14 +201,14 @@ test('C2: the recount, with every overlap counted once', () => {
   const r = recountPlan(plan);
   assert.equal(r.planned, 1641);
   // v8 S1.3 (DV-4/DV-5): 15 obligations move to the structural barrier (+21 -6).
-  assert.equal(r.required, 871);
-  assert.equal(r.notRequiredDistinct, 770);
+  assert.equal(r.required, V8.required);
+  assert.equal(r.notRequiredDistinct, V8.notRequiredDistinct);
 
   assert.equal(r.notRequiredContractuallyNonEligible, 126);
-  assert.equal(r.notRequiredStructurallyNonComparable, 597);
-  assert.equal(r.notRequiredNotExecutable, 142);
+  assert.equal(r.notRequiredStructurallyNonComparable, V8.notRequiredStructurallyNonComparable);
+  assert.equal(r.notRequiredNotExecutable, V8.structurallyNotExecutable);
   assert.equal(r.overlapNonEligibleAndNotExecutable, 32);
-  assert.equal(r.overlapNonComparableAndNotExecutable, 63);
+  assert.equal(r.overlapNonComparableAndNotExecutable, V8.overlapNonComparableAndNotExecutable); // v8 DV-8: 63 -> 41
   assert.equal(r.overlapNonEligibleAndNonComparable, 0);
 
   // Inclusion-exclusion over three sets, never the sum.

@@ -5,7 +5,7 @@
 // Usage:
 //   java RsaSerBouncyCastleCli roundtrip <role> <nHex> <eHex> <dHex-or-empty> <pHex-or-empty> <qHex-or-empty> <dPHex-or-empty> <dQHex-or-empty> <qInvHex-or-empty>
 //   java RsaSerBouncyCastleCli export <role> <nHex> <eHex> <dHex-or-empty> <pHex-or-empty> <qHex-or-empty> <dPHex-or-empty> <dQHex-or-empty> <qInvHex-or-empty>
-//   java RsaSerBouncyCastleCli import <role> <artifactHex> <expectedNHex> <expectedEHex> <expectedDHex-or-empty> <expectedPHex-or-empty> <expectedQHex-or-empty>
+//   java RsaSerBouncyCastleCli import <role> <artifactHex>     (v8: reports every recovered component)
 
 import paper4.adapters.bouncycastle.RsaSerBouncyCastle;
 import java.math.BigInteger;
@@ -51,18 +51,22 @@ public final class RsaSerBouncyCastleCli {
     }
 
     if (mode.equals("import")) {
-      if (args.length != 7) { System.err.println("usage: import <role> <artifactHex> <expectedNHex> <expectedEHex> <expectedDHex-or-empty> <expectedPHex-or-empty> <expectedQHex-or-empty>"); System.exit(2); }
+      // v8 (S1.4): report EVERY recovered component; the comparison is made
+      // once, in TypeScript, identically for all three backends.
+      if (args.length != 3) { System.err.println("usage: import <role> <artifactHex>"); System.exit(2); }
       String role = args[1];
       byte[] artifact = bytesFromHex(args[2]); // the OTHER backend's own literal artifact bytes, never re-encoded here
-      BigInteger expectedN = bigIntFromHex(args[3]);
-      BigInteger expectedE = bigIntFromHex(args[4]);
-      BigInteger expectedD = bigIntFromHex(args[5]);
-      BigInteger expectedP = bigIntFromHex(args[6]);
       try {
-        RsaSerBouncyCastle.RsaKeyMaterial recovered = RsaSerBouncyCastle.importRsaSer(artifact, role);
-        boolean preserved = recovered.n.equals(expectedN) && recovered.e.equals(expectedE)
-          && (!role.equals("private") || (recovered.d.equals(expectedD) && recovered.p.equals(expectedP)));
-        System.out.println("{\"importOk\":true,\"materialPreserved\":" + preserved + "}");
+        RsaSerBouncyCastle.RsaKeyMaterial r = RsaSerBouncyCastle.importRsaSer(artifact, role);
+        StringBuilder sb = new StringBuilder("{\"importOk\":true,\"recovered\":{");
+        sb.append("\"n\":\"").append(r.n.toString(16)).append("\",\"e\":\"").append(r.e.toString(16)).append("\"");
+        if (role.equals("private")) {
+          sb.append(",\"d\":\"").append(r.d.toString(16)).append("\",\"p\":\"").append(r.p.toString(16))
+            .append("\",\"q\":\"").append(r.q.toString(16)).append("\",\"dP\":\"").append(r.dP.toString(16))
+            .append("\",\"dQ\":\"").append(r.dQ.toString(16)).append("\",\"qInv\":\"").append(r.qInv.toString(16)).append("\"");
+        }
+        sb.append("}}");
+        System.out.println(sb);
       } catch (RsaSerBouncyCastle.RsaSerError err) {
         System.out.println("{\"importOk\":false,\"errorClass\":\"" + jsonEscape(err.errorClass) + "\",\"detail\":\"" + jsonEscape(String.valueOf(err.getMessage())) + "\"}");
       }

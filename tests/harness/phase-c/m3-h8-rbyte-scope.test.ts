@@ -10,6 +10,7 @@ import { planObservations } from '../../../harness/capability/observation-planne
 import { APPLICABILITY_MATRIX } from '../../../harness/applicability/matrix.js';
 import { scopeEquals } from '../../../harness/evidence/observation-scope.js';
 import { CHROMIUM_WEBCRYPTO, CRYPTOPP, BOUNCY_CASTLE } from '../../../harness/schema/backend-identity.js';
+import { V8 } from '../v8/population.js'; // v8: current population figures, with their history
 
 const pool = loadFrozenMaterialPool();
 const plan = assembleStructuralPlan(pool);
@@ -44,8 +45,8 @@ test('M3-H8: 79 classes, 90 stimulus instances, 1641 planned observations -- the
 
 test('M3-H8: 1641 = 1499 required-state + 142 structurally-not-executable', () => {
   const c = planCardinality(plan);
-  assert.equal(c.required, 1499);
-  assert.equal(c.notExecutable, 142);
+  assert.equal(c.required, V8.requiredState);
+  assert.equal(c.notExecutable, V8.structurallyNotExecutable);
   assert.equal(c.required + c.notExecutable, 1641);
 });
 
