@@ -1,0 +1,321 @@
+{
+ "source": "Annex A of Specification v0.3 (audit/annotations.py, SHA-256 042e4428...), fixed before v8 was implemented; campaign A list from Specification v0.4 \u00a72.2",
+ "classes": {
+  "EC-CAPABILITY-MANIFEST-MISMATCH": {
+   "population": "non-executable",
+   "annexA_type": "M4"
+  },
+  "EC-CURVE-SUBSTITUTION": {
+   "population": "probe",
+   "annexA_type": "M3"
+  },
+  "EC-ERROR-MAP-SWAP": {
+   "population": "non-executable",
+   "annexA_type": "M4"
+  },
+  "EC-NATIVE-EXPORT-LEAK": {
+   "population": "non-executable",
+   "annexA_type": "M4"
+  },
+  "EC-PRIVATE-DER-MALFORMED": {
+   "population": "probe",
+   "annexA_type": "M3"
+  },
+  "EC-PRIVATE-PAIR-MISMATCH": {
+   "population": "probe",
+   "annexA_type": "M3"
+  },
+  "EC-PRIVATE-PARAMS-ABSENT": {
+   "population": "probe",
+   "annexA_type": "M3"
+  },
+  "EC-PRIVATE-PARAMS-MISMATCH": {
+   "population": "probe",
+   "annexA_type": "M3"
+  },
+  "EC-PRIVATE-PUBKEY-ABSENT": {
+   "population": "probe",
+   "annexA_type": "M3"
+  },
+  "EC-PRIVATE-SCALAR-RANGE": {
+   "population": "probe",
+   "annexA_type": "M3"
+  },
+  "EC-PUBLIC-DER-MALFORMED": {
+   "population": "probe",
+   "annexA_type": "M3"
+  },
+  "EC-PUBLIC-OFF-CURVE": {
+   "population": "probe",
+   "annexA_type": "M3"
+  },
+  "EC-PUBLIC-POINT-ENCODING": {
+   "population": "probe",
+   "annexA_type": "M3"
+  },
+  "EC-ROLE-CONTAINER-MISMATCH": {
+   "population": "probe",
+   "annexA_type": "M3"
+  },
+  "GCM-AAD-ABSENT-EMPTY-DIVERGENCE": {
+   "population": "m2-non-representable",
+   "annexA_type": "M2"
+  },
+  "GCM-AAD-IGNORED": {
+   "population": "faithful",
+   "annexA_type": "M2"
+  },
+  "GCM-ARTIFACT-C-T-SWAP": {
+   "population": "probe",
+   "annexA_type": "M3"
+  },
+  "GCM-ARTIFACT-STRUCTURE-CORRUPTION": {
+   "population": "probe",
+   "annexA_type": "M3"
+  },
+  "GCM-AUTHENTICATION-BYPASS": {
+   "population": "probe",
+   "annexA_type": "M3"
+  },
+  "GCM-CIPHERTEXT-COMPUTATION-DIVERGENCE": {
+   "population": "faithful",
+   "annexA_type": "M2"
+  },
+  "GCM-ERROR-MISCLASSIFICATION": {
+   "population": "non-executable",
+   "annexA_type": "M4"
+  },
+  "GCM-IV-INTERPRETATION-DIVERGENCE": {
+   "population": "m2-non-representable",
+   "annexA_type": "M2"
+  },
+  "GCM-IV-PROFILE-BOUNDARY-BYPASS": {
+   "population": "probe",
+   "annexA_type": "M3"
+  },
+  "GCM-KEY-PROFILE-BOUNDARY-BYPASS": {
+   "population": "probe",
+   "annexA_type": "M3"
+  },
+  "GCM-PLAINTEXT-NORMALIZATION": {
+   "population": "faithful",
+   "annexA_type": "M1"
+  },
+  "GCM-PROVIDER-CAPABILITY-MISMATCH": {
+   "population": "non-executable",
+   "annexA_type": "M4"
+  },
+  "GCM-TAGLENGTH-PROFILE-BOUNDARY-BYPASS": {
+   "population": "probe",
+   "annexA_type": "M3"
+  },
+  "HKDF-CAPABILITY-BOUNDARY-MISMATCH": {
+   "population": "non-executable",
+   "annexA_type": "M4"
+  },
+  "HKDF-HASH-MISMATCH": {
+   "population": "non-executable",
+   "annexA_type": "M4"
+  },
+  "HKDF-IKM-NORMALIZATION": {
+   "population": "faithful",
+   "annexA_type": "M1"
+  },
+  "HKDF-INFO-TAMPER": {
+   "population": "faithful",
+   "annexA_type": "M1"
+  },
+  "HKDF-LENGTH-BOUNDARY-CROSSING": {
+   "population": "probe",
+   "annexA_type": "M3"
+  },
+  "HKDF-LENGTH-WITHIN-DOMAIN-PERTURBATION": {
+   "population": "faithful",
+   "annexA_type": "M1"
+  },
+  "HKDF-NULL-VS-EMPTY-SALT": {
+   "population": "m2-non-representable",
+   "annexA_type": "M2"
+  },
+  "HKDF-UNSUPPORTED-HASH-DECLARATION": {
+   "population": "non-executable",
+   "annexA_type": "M4"
+  },
+  "OAEP-CIPHERTEXT-COMPUTATION-DIVERGENCE": {
+   "population": "faithful",
+   "annexA_type": "M2"
+  },
+  "OAEP-CIPHERTEXT-LENGTH-DIVERGENCE": {
+   "population": "faithful",
+   "annexA_type": "M2"
+  },
+  "OAEP-DECRYPT-ERROR-DISCLOSURE": {
+   "population": "non-executable",
+   "annexA_type": "M4"
+  },
+  "OAEP-HASH-PROFILE-BYPASS": {
+   "population": "probe",
+   "annexA_type": "M3"
+  },
+  "OAEP-KEY-ROLE-BYPASS": {
+   "population": "probe",
+   "annexA_type": "M3"
+  },
+  "OAEP-LABEL-PROFILE-BYPASS": {
+   "population": "probe",
+   "annexA_type": "M3"
+  },
+  "OAEP-MESSAGE-BOUNDARY-BYPASS": {
+   "population": "probe",
+   "annexA_type": "M3"
+  },
+  "OAEP-MESSAGE-NORMALIZATION": {
+   "population": "faithful",
+   "annexA_type": "M1"
+  },
+  "OAEP-MGF-COUPLING-BYPASS": {
+   "population": "probe",
+   "annexA_type": "M3"
+  },
+  "OAEP-MODULUS-PROFILE-BYPASS": {
+   "population": "probe",
+   "annexA_type": "M3"
+  },
+  "OAEP-PROVIDER-CAPABILITY-MISREPORT": {
+   "population": "non-executable",
+   "annexA_type": "M4"
+  },
+  "OAEP-RANDOMNESS-INTERFACE-LEAK": {
+   "population": "non-executable",
+   "annexA_type": "M4"
+  },
+  "PSS-ERROR-MISCLASSIFICATION": {
+   "population": "non-executable",
+   "annexA_type": "M4"
+  },
+  "PSS-HASH-PROFILE-BYPASS": {
+   "population": "probe",
+   "annexA_type": "M3"
+  },
+  "PSS-KEY-ROLE-BYPASS": {
+   "population": "probe",
+   "annexA_type": "M3"
+  },
+  "PSS-MGF-COUPLING-BYPASS": {
+   "population": "probe",
+   "annexA_type": "M3"
+  },
+  "PSS-MODULUS-PROFILE-BYPASS": {
+   "population": "probe",
+   "annexA_type": "M3"
+  },
+  "PSS-PROVIDER-CAPABILITY-MISREPORT": {
+   "population": "non-executable",
+   "annexA_type": "M4"
+  },
+  "PSS-RNG-INTERFACE-LEAK": {
+   "population": "non-executable",
+   "annexA_type": "M4"
+  },
+  "PSS-SALT-BYTES-INTERFACE-LEAK": {
+   "population": "non-executable",
+   "annexA_type": "M4"
+  },
+  "PSS-SALTLENGTH-PROFILE-BYPASS": {
+   "population": "probe",
+   "annexA_type": "M3"
+  },
+  "PSS-SIGN-MESSAGE-NORMALIZATION": {
+   "population": "faithful",
+   "annexA_type": "M1"
+  },
+  "PSS-SIGNATURE-COMPUTATION-DIVERGENCE": {
+   "population": "faithful",
+   "annexA_type": "M2"
+  },
+  "PSS-SIGNATURE-LENGTH-DIVERGENCE": {
+   "population": "faithful",
+   "annexA_type": "M2"
+  },
+  "PSS-VERIFICATION-FALSE-ACCEPT": {
+   "population": "probe",
+   "annexA_type": "M3"
+  },
+  "PSS-VERIFICATION-FALSE-REJECT": {
+   "population": "probe",
+   "annexA_type": "M3"
+  },
+  "PSS-VERIFY-MESSAGE-NORMALIZATION": {
+   "population": "faithful",
+   "annexA_type": "M1"
+  },
+  "RSA-SER-CONTAINER-EXPORT-DIVERGENCE": {
+   "population": "faithful",
+   "annexA_type": "M2"
+  },
+  "RSA-SER-CONTAINER-IMPORT-BYPASS": {
+   "population": "probe",
+   "annexA_type": "M3"
+  },
+  "RSA-SER-DER-EXPORT-DIVERGENCE": {
+   "population": "faithful",
+   "annexA_type": "M2"
+  },
+  "RSA-SER-DER-IMPORT-BYPASS": {
+   "population": "probe",
+   "annexA_type": "M3"
+  },
+  "RSA-SER-ERROR-MISCLASSIFICATION": {
+   "population": "non-executable",
+   "annexA_type": "M4"
+  },
+  "RSA-SER-OID-EXPORT-DIVERGENCE": {
+   "population": "faithful",
+   "annexA_type": "M2"
+  },
+  "RSA-SER-OID-IMPORT-PROFILE-BYPASS": {
+   "population": "probe",
+   "annexA_type": "M3"
+  },
+  "RSA-SER-PARAMETERS-EXPORT-CANONICALIZATION-DIVERGENCE": {
+   "population": "faithful",
+   "annexA_type": "M2"
+  },
+  "RSA-SER-PARAMETERS-IMPORT-PROFILE-BYPASS": {
+   "population": "probe",
+   "annexA_type": "M3"
+  },
+  "RSA-SER-PRIVATE-DOMAIN-BYPASS": {
+   "population": "probe",
+   "annexA_type": "M3"
+  },
+  "RSA-SER-PRIVATE-MATERIAL-DIVERGENCE": {
+   "population": "faithful",
+   "annexA_type": "M1"
+  },
+  "RSA-SER-PRIVATE-RELATIONAL-BYPASS": {
+   "population": "probe",
+   "annexA_type": "M3"
+  },
+  "RSA-SER-PROVIDER-CAPABILITY-MISREPORT": {
+   "population": "non-executable",
+   "annexA_type": "M4"
+  },
+  "RSA-SER-PUBLIC-MATERIAL-DIVERGENCE": {
+   "population": "faithful",
+   "annexA_type": "M1"
+  },
+  "RSA-SER-PUBLIC-VALIDITY-BYPASS": {
+   "population": "probe",
+   "annexA_type": "M3"
+  },
+  "RSA-SER-ROLE-CONTAINER-BYPASS": {
+   "population": "probe",
+   "annexA_type": "M3"
+  },
+  "RSA-SER-TRAILING-DATA-BYPASS": {
+   "population": "probe",
+   "annexA_type": "M3"
+  }
+ }
+}
