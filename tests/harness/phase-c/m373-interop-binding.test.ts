@@ -1,5 +1,6 @@
 // M3.7.3 -- R_interop binding gate.
 
+// v8 S1.3 (DV-4/DV-5): -18 R_err (D-050, 6 GCM rows x 3) -3 R_val (PSS-VERIFY) +6 R_interop (PSS-VERIFY)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -26,20 +27,20 @@ const interop = directedTransferObligations(all);
 // =====================================================================
 
 test('M3.7.3: 216 interop obligations after the reopen, in the five families', () => {
-  assert.equal(interop.length, 216); // M3.7-D2
+  assert.equal(interop.length, 222); // M3.7-D2
   const byOp: Record<string, number> = {};
   for (const o of interop) byOp[o.operation] = (byOp[o.operation] ?? 0) + 1;
-  assert.deepEqual(byOp, { gcm: 66, oaep: 18, pss: 18, 'rsa-ser': 66, 'ec-ser': 48 });
-  assert.equal(Object.values(byOp).reduce((a, b) => a + b, 0), 216);
+  assert.deepEqual(byOp, { gcm: 66, oaep: 18, pss: 24, 'rsa-ser': 66, 'ec-ser': 48 });
+  assert.equal(Object.values(byOp).reduce((a, b) => a + b, 0), 222);
   // HKDF has no producer/consumer split, so it carries none.
   assert.ok(!('hkdf' in byOp));
   assert.deepEqual([...INTEROP_FAMILIES].sort(), Object.keys(byOp).sort());
 });
 
 test('M3.7.3: 886 = 670 + 216, all with a resolution path', () => {
-  assert.equal(all.length, 886);
-  assert.equal(nonInteropObligations(all).length, 670);
-  assert.equal(interop.length, 216); // M3.7-D2
+  assert.equal(all.length, 871);
+  assert.equal(nonInteropObligations(all).length, 649);
+  assert.equal(interop.length, 222); // M3.7-D2
 });
 
 // =====================================================================

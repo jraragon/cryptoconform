@@ -83,7 +83,8 @@ test('D13: the two causes keep their distinct provenance', () => {
   assert.equal(rc.notRequiredContractuallyNonEligible, 126, '26 non-eligible pairs x 6 directions');
   // R_err and R_val barriers (156), plus the 18 PSS artifact-side R_interop
   // obligations M3.7-D2 added to the same cause.
-  assert.equal(rc.notRequiredStructurallyNonComparable, 582);
+  // v8 S1.3: +18 R_err (D-050) +3 R_val (PSS-VERIFY N/A) -6 R_interop (PSS-VERIFY now comparable) = 597.
+  assert.equal(rc.notRequiredStructurallyNonComparable, 597);
   assert.equal(rc.overlapNonEligibleAndNonComparable, 0, 'and no observation carries both causes');
 });
 
@@ -91,8 +92,9 @@ test('D13: the historical difference is reconciled, not merely superseded', () =
   const rc = recountPlan(plan);
   // 1416 was the pre-H13 figure. The difference accumulates three repairs,
   // each recorded rather than absorbed into a new number.
-  assert.equal(rc.required, 886);
-  assert.equal(1416 - rc.required, 530);
+  // v8 S1.3 (DV-4/DV-5) is a fourth, recorded repair: 886 -> 871.
+  assert.equal(rc.required, 871);
+  assert.equal(1416 - rc.required, 545);
 });
 
 test('D13: required by relation sums to required', () => {
@@ -100,7 +102,7 @@ test('D13: required by relation sums to required', () => {
   const sum = Object.values(rc.requiredByRelation).reduce((a, b) => a + b, 0);
   assert.equal(sum, rc.required);
   assert.deepEqual(rc.requiredByRelation, {
-    R_byte: 42, R_val: 209, R_cap: 238, R_err: 91, R_interop: 216, R_ser: 90,
+    R_byte: 42, R_val: 206, R_cap: 238, R_err: 73, R_interop: 222, R_ser: 90, // v8 S1.3
   });
 });
 
@@ -116,7 +118,7 @@ test('planCardinality counts a DIFFERENT thing, and the two must not be confused
   const rc = recountPlan(plan);
   assert.equal(pc.plannedObservations, rc.planned);
   assert.equal(pc.required, 1499, 'scopes whose executability state is required');
-  assert.equal(rc.required, 886, 'observations that are a normative obligation');
+  assert.equal(rc.required, 871, 'observations that are a normative obligation (v8 S1.3)');
   assert.notEqual(pc.required, rc.required);
   assert.equal(pc.required + pc.notExecutable, 1641);
 });

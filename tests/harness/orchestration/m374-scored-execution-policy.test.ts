@@ -4,6 +4,7 @@
 // synthetic, unambiguously non-scored data for its mechanics. No scored run,
 // not even a trial one.
 
+// v8 S1.3 (DV-4/DV-5): Required 886 -> 871 (649 non-interop + 222 directed); see tests/harness/v8/dv4-dv5.test.ts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -47,7 +48,7 @@ test('D14: no block can split a mutation class', () => {
 test('D14: blocks partition the required population exactly', () => {
   const counts = new Map<string, number>();
   for (const o of all) counts.set(blockOf(o.operation), (counts.get(blockOf(o.operation)) ?? 0) + 1);
-  assert.equal([...counts.values()].reduce((a, b) => a + b, 0), 886);
+  assert.equal([...counts.values()].reduce((a, b) => a + b, 0), 871);
   assert.equal(counts.size, 6, 'one block per operation');
 });
 
@@ -57,7 +58,7 @@ test('D14: blocks partition the required population exactly', () => {
 
 test('D14: the order is total and derived from normative identities alone', () => {
   const ordered = scoredOrder(obligations);
-  assert.equal(ordered.length, 886);
+  assert.equal(ordered.length, 871);
   const keys = ordered.map((o) => `${o.operation}|${o.mutationId}|${o.stimulusInstanceId}|${o.relation}|${o.scopeKey}`);
   assert.equal(new Set(keys).size, keys.length, 'the order must be total: no ties');
   for (let i = 1; i < ordered.length; i += 1) {
@@ -182,7 +183,7 @@ test('D14: there is no keep-what-succeeded path', () => {
 
 test('D14: the real required population is what the gate would demand', () => {
   const keys = all.map((o) => `${o.mutationId}|${o.stimulusInstanceId}|${o.relation}|${JSON.stringify(o.scope)}`);
-  assert.equal(keys.length, 886);
+  assert.equal(keys.length, 871);
   assert.equal(assessCompletion(keys, keys).complete, true);
   assert.equal(assessCompletion(keys, keys.slice(0, -1)).complete, false);
 });

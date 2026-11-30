@@ -229,7 +229,7 @@ test('C3: a malformed experiment PROPAGATES -- it is not filed as insufficient-e
 test('C3: the recount is unchanged -- wiring adds no obligation and removes none', () => {
   const r = recountPlan(plan);
   assert.equal(r.planned, 1641);
-  assert.equal(r.required, 886);    // M3-reopen-v5 normative Required
-  assert.equal(r.notRequiredDistinct, 755);
+  assert.equal(r.required, 871);    // M3-reopen-v5 normative Required; v8 S1.3 (DV-4/DV-5): 886 -> 871
+  assert.equal(r.notRequiredDistinct, 770);
   assert.equal(r.required + r.notRequiredDistinct, r.planned);
 });

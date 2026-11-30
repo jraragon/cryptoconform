@@ -38,10 +38,11 @@ test('H13: the pre-experimental table, derived from frozen premises', () => {
   const t = tally();
   assert.deepEqual(t['R_byte'], { applicable: 62, nonComparable: 48 });
   // M3.7-D2 added the artifact-side PSS population to the R_interop barrier.
-  assert.deepEqual(t['R_interop'], { applicable: 81, nonComparable: 45 });
+  // v8 DV-5: PSS-VERIFY-MESSAGE-NORMALIZATION is a consumer-side request, comparable again.
+  assert.deepEqual(t['R_interop'], { applicable: 81, nonComparable: 44 });
   assert.deepEqual(t['R_ser'], { applicable: 53, nonComparable: 23 });
-  assert.deepEqual(t['R_val'], { applicable: 90, nonComparable: 17 });
-  assert.deepEqual(t['R_err'], { applicable: 90, nonComparable: 52 });
+  assert.deepEqual(t['R_val'], { applicable: 90, nonComparable: 18 }); // v8 DV-5: R_val N/A on PSS-VERIFY
+  assert.deepEqual(t['R_err'], { applicable: 90, nonComparable: 58 }); // v8 DV-4: six D-050 rows
   assert.deepEqual(t['R_cap'], { applicable: 90, nonComparable: 6 });
 });
 

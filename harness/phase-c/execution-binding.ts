@@ -230,10 +230,16 @@ export function bindObservation(params: {
    * actual execution is verify-side under the frozen portable PSS profile.
    */
   readonly pssArtifactVerify?: boolean;
+  /**
+   * v8 / DV-5. A PSS request-transform class whose fixture is a verify
+   * request (its frozen Gamma_0 names pss.verification). v7 dispatched it to
+   * the primary role, sign, with a public key, so it was never evaluated.
+   */
+  readonly pssVerifyRequest?: boolean;
 }): ExecutionBinding {
   const {
     operation, relation, scope, pool, mechanism, serializationArtifactInput,
-    oaepKeyRoleDirection, pssKeyRoleRequest, pssArtifactVerify,
+    oaepKeyRoleDirection, pssKeyRoleRequest, pssArtifactVerify, pssVerifyRequest,
   } = params;
   const material = bindMaterial(operation, pool);
 
@@ -285,7 +291,7 @@ export function bindObservation(params: {
   const role =
     oaepKeyRoleDirection !== undefined
       ? oaepKeyRoleDirection
-      : gcmArtifactDecrypt || serializationArtifactImport || pssArtifactVerify === true
+      : gcmArtifactDecrypt || serializationArtifactImport || pssArtifactVerify === true || pssVerifyRequest === true
         ? consumerRole(operation)
         : primaryRole(operation);
 
@@ -401,6 +407,13 @@ export function bindRequiredObligations(
         entry.operation === 'pss'
         && entry.mechanism === 'artifact-transform';
 
+      // v8 / DV-5: shape from the frozen Gamma_0, never from the class name
+      // (the same rule the PSS request resolver uses to pick PssVerifyRequest).
+      const pssVerifyRequest =
+        entry.operation === 'pss'
+        && entry.mechanism === 'request-transform'
+        && entry.gamma0.includes('pss.verification');
+
       for (const x of si.executability) {
         const planned: PlannedObservation = { relation: x.relation, scope: x.scope, executability: x.state };
         if (!isRequiredEvidence(planned, si.interopEligibility, barriers)) continue;
@@ -428,6 +441,9 @@ export function bindRequiredObligations(
             ...(x.relation === 'R_interop' || !pssArtifactVerify
               ? {}
               : { pssArtifactVerify: true }),
+            ...(x.relation === 'R_interop' || !pssVerifyRequest
+              ? {}
+              : { pssVerifyRequest: true }),
           }),
         });
       }

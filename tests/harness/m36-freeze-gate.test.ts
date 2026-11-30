@@ -5,6 +5,7 @@
 // recorded in one place, and that the residual exposure is what it is claimed
 // to be rather than merely asserted.
 
+// v8 S1.3 (DV-4/DV-5): Required 886 -> 871 (649 non-interop + 222 directed); see tests/harness/v8/dv4-dv5.test.ts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -136,8 +137,8 @@ test('M3.6.3: the instrument reports the frozen figures', () => {
   assert.equal(rc.planned, 1641);
   // M3.7.1 -- D13 repaired. These were 1416/225 under the pre-H13 definition
   // of Required; the counter now consumes isRequiredEvidence itself.
-  assert.equal(rc.required, 886);
-  assert.equal(rc.notRequiredDistinct, 755);
+  assert.equal(rc.required, 871);
+  assert.equal(rc.notRequiredDistinct, 770); // v8 S1.3
   // The union over THREE causes, never the sum.
   const union =
     rc.notRequiredContractuallyNonEligible + rc.notRequiredStructurallyNonComparable + rc.notRequiredNotExecutable

@@ -24,17 +24,17 @@ after(async () => {
 });
 
 test('M3.8.3: every required obligation wires, over all 73 Required-bearing classes', () => {
-  assert.equal(all.length, 886);
-  assert.equal(wired.length, 886);
+  assert.equal(all.length, 871);
+  assert.equal(wired.length, 871);
   assert.equal(new Set(wired.map((w) => w.mutationId)).size, 73);
 });
 
 test('M3.8.3: 868 operational and 18 declarative -- and the split is by SHAPE', () => {
   const op = wired.filter((w) => w.kind === 'operational');
   const decl = wired.filter((w) => w.kind === 'declarative');
-  assert.equal(op.length, 868);
+  assert.equal(op.length, 853);
   assert.equal(decl.length, 18);
-  assert.equal(op.length + decl.length, 886);
+  assert.equal(op.length + decl.length, 871);
   // A declarative stimulus has no operational input, so it gets no adapter --
   // inventing key material or an artifact role for it would be inventing the
   // experiment.
@@ -83,7 +83,7 @@ test('M3.8.3: the layer resolves only -- it does not orchestrate or decide', () 
 });
 
 test('M3.8.3: the reopened Required population is preserved by wiring', () => {
-  assert.equal(all.length, 886);
+  assert.equal(all.length, 871);
 });
 
 

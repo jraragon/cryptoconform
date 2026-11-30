@@ -63,9 +63,17 @@ test('DV-1 regression: every v7 R_err failure is conformant once the class is cl
   const fails = V7.observations.filter((o: any) => o.relation === 'R_err' && o.status === 'fail');
   assert.equal(fails.length, 65, 'v7 recorded 65 failing R_err observations');
   const classes = new Set<string>();
+  let withdrawn = 0;
+  const withdrawnClasses = new Set<string>();
   for (const o of fails) {
     const e = EXEC.get(o.participants[0]);
     const gt = resolveGroundTruth(o.context.mutationId, o.context.stimulusInstanceId).row;
+    // v8 DV-4 (S1.3): R_err withdrawn from the D-050 rows; no v8 obligation exists for them.
+    if (gt.errorExpectation?.kind === 'no-error-expected' && gt.errorExpectation.ruleId === 'GT-ERR-D050') {
+      withdrawn += 1;
+      withdrawnClasses.add(o.context.mutationId);
+      continue;
+    }
     assert.equal(gt.errorExpectation?.kind, 'error-expected');
     const c = classifySdkError(e.outcome.detail);
     assert.equal(c.kind, 'contract-class', `${o.context.mutationId}: ${e.outcome.detail}`);
@@ -77,7 +85,11 @@ test('DV-1 regression: every v7 R_err failure is conformant once the class is cl
     assert.equal(state, 'conformant', `${o.context.mutationId}::${o.context.stimulusInstanceId}`);
     classes.add(o.context.mutationId);
   }
-  assert.equal(classes.size, 18, 'the 18 classes mis-scored by v7');
+  console.log(`DV-1 regression: ${fails.length - withdrawn} conformant, ${withdrawn} withdrawn by D-050 (DV-4)`);
+  assert.equal(withdrawn, 18, 'the six D-050 rows x 3 backends');
+  assert.deepEqual([...withdrawnClasses].sort(), ['GCM-ARTIFACT-C-T-SWAP', 'GCM-ARTIFACT-STRUCTURE-CORRUPTION', 'GCM-AUTHENTICATION-BYPASS']);
+  assert.equal(new Set([...classes, ...withdrawnClasses]).size, 18, 'the 18 classes mis-scored by v7');
+  assert.equal(classes.size, 15, '47 observations, now conformant');
 });
 
 // ------------------------------------------------------------------- DV-2

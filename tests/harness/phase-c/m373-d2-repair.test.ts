@@ -23,15 +23,17 @@ const interop = directedTransferObligations(all);
 
 test('D2: the repaired cardinality, derived from the predicate', () => {
   assert.equal(all.length, recountPlan(plan).required, 'binder and recount still agree');
-  assert.equal(all.length, 886);
-  assert.equal(interop.length, 216);
-  assert.equal(nonInteropObligations(all).length, 670, 'non-interop is untouched by D2');
+  // v8 S1.3 (DV-4/DV-5): -18 R_err (D-050, 6 GCM rows x 3) -3 R_val (PSS-VERIFY) +6 R_interop (PSS-VERIFY)
+  assert.equal(all.length, 871);
+  assert.equal(interop.length, 222);
+  assert.equal(nonInteropObligations(all).length, 649, 'non-interop is untouched by D2 (v8 DV-4/DV-5 move it)');
 });
 
 test('D2: the loss is exactly the PSS artifact-side population', () => {
   const byOp: Record<string, number> = {};
   for (const o of interop) byOp[o.operation] = (byOp[o.operation] ?? 0) + 1;
-  assert.deepEqual(byOp, { gcm: 66, oaep: 18, pss: 18, 'rsa-ser': 66, 'ec-ser': 48 });
+  // v8 DV-5: PSS-VERIFY-MESSAGE-NORMALIZATION is a consumer-side request, not artifact-side, so it is not lost.
+  assert.deepEqual(byOp, { gcm: 66, oaep: 18, pss: 24, 'rsa-ser': 66, 'ec-ser': 48 });
   // GCM and RSA-ser keep every obligation, including the 12 C-T-swap. EC-ser
   // loses 6 to M3.8.2's adapter-transform rule, not to D2.
   assert.equal(byOp['gcm'], 66);
@@ -58,13 +60,16 @@ test('D2: the exclusion comes from the GENERAL property, not from a class list',
 test('D2: it is not "PSS is probabilistic, exclude it"', () => {
   // PSS keeps 18 of its 38 after M3.8.2 also removed its adapter-transform classes obligations: only the artifact-side ones are lost.
   const pss = interop.filter((o) => o.operation === 'pss');
-  assert.equal(pss.length, 18);
+  assert.equal(pss.length, 24); // v8 DV-5: +6 consumer-side PSS-VERIFY transfers
   assert.equal(PRODUCER_RECONSTRUCTION['pss'].kind, 'requires-randomized-execution');
   assert.ok(PRODUCER_RECONSTRUCTION['pss'].why.length > 80, 'the reason is recorded, not the verdict alone');
 });
 
-test('D2: the three PSS classes are non-comparable, each by the general premise', () => {
-  for (const id of ['PSS-VERIFICATION-FALSE-ACCEPT', 'PSS-VERIFICATION-FALSE-REJECT', 'PSS-VERIFY-MESSAGE-NORMALIZATION']) {
+test('D2: the two PSS artifact-side classes are non-comparable, each by the general premise', () => {
+  // v8 DV-5: PSS-VERIFY-MESSAGE-NORMALIZATION's intervention writes no artifact
+  // field; it is a consumer-side request and is comparable (Design Freeze l.1216).
+  assert.equal(structuralComparability('PSS-VERIFY-MESSAGE-NORMALIZATION', 'default', 'R_interop').value, 'comparable');
+  for (const id of ['PSS-VERIFICATION-FALSE-ACCEPT', 'PSS-VERIFICATION-FALSE-REJECT']) {
     const v = structuralComparability(id, 'default', 'R_interop');
     assert.equal(v.value, 'structurally-non-comparable', id);
     assert.equal(v.cause, 'structurally-non-comparable');

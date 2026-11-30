@@ -3,6 +3,7 @@
 // Every figure below is a DERIVED RESULT of walking the plan, never a
 // condition the binder was programmed against.
 
+// v8 S1.3 (DV-4/DV-5): -18 R_err (D-050, 6 GCM rows x 3) -3 R_val (PSS-VERIFY) +6 R_interop (PSS-VERIFY)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -54,17 +55,17 @@ test('M3.7.2: the binder agrees with recountPlan, because both consume one predi
 test('M3.7.2: 886 = 670 non-interop + 216 directed-transfer', () => {
   const ni = nonInteropObligations(all);
   const dt = directedTransferObligations(all);
-  assert.equal(all.length, 886); // final M3-reopen-v5 population
-  assert.equal(ni.length, 670);
-  assert.equal(dt.length, 216);
+  assert.equal(all.length, 871); // final M3-reopen-v5 population
+  assert.equal(ni.length, 649);
+  assert.equal(dt.length, 222);
   assert.equal(ni.length + dt.length, all.length);
 });
 
 test('M3.7.2: the non-interop breakdown sums to 670', () => {
   const byRel: Record<string, number> = {};
   for (const o of nonInteropObligations(all)) byRel[o.relation] = (byRel[o.relation] ?? 0) + 1;
-  assert.deepEqual(byRel, { R_cap: 238, R_val: 209, R_byte: 42, R_ser: 90, R_err: 91 });
-  assert.equal(Object.values(byRel).reduce((a, b) => a + b, 0), 670);
+  assert.deepEqual(byRel, { R_cap: 238, R_val: 206, R_byte: 42, R_ser: 90, R_err: 73 });
+  assert.equal(Object.values(byRel).reduce((a, b) => a + b, 0), 649);
 });
 
 test('M3.7.2: every obligation is bound -- none is left without a binding', () => {
@@ -102,7 +103,7 @@ test('M3.7.2: R_byte binds as a symmetric backend-set, with both backends from t
 
 test('M3.7.2: R_interop binds as a DIRECTED transfer with explicit roles', () => {
   const dt = directedTransferObligations(all);
-  assert.equal(dt.length, 216);
+  assert.equal(dt.length, 222);
   for (const o of dt) {
     if (o.binding.kind !== 'directed-transfer') throw new Error('unreachable');
     assert.equal(o.scope.kind, 'backend-pair');
@@ -123,7 +124,7 @@ test('M3.7.2: A->B and B->A are bound as DISTINCT obligations', () => {
     if (o.binding.kind !== 'directed-transfer') throw new Error('unreachable');
     return `${o.mutationId}::${o.stimulusInstanceId}::${o.binding.from.family}->${o.binding.to.family}`;
   }));
-  assert.equal(keys.size, 216, 'no direction may collapse into its reverse');
+  assert.equal(keys.size, 222, 'no direction may collapse into its reverse');
 });
 
 // =====================================================================
@@ -136,9 +137,9 @@ test('M3.7.2: the directed-transfer population remains its own query, so no tota
   // What it protected survives and is what is asserted now: the count is
   // still its own query, so a bound obligation can never be quoted inside a
   // total as though it were something else -- the ambiguity D13 was.
-  assert.equal(directedTransferObligations(all).length, 216);
-  assert.equal(nonInteropObligations(all).length, 670);
-  assert.equal(all.length, 886); // final M3-reopen-v5 population
+  assert.equal(directedTransferObligations(all).length, 222);
+  assert.equal(nonInteropObligations(all).length, 649);
+  assert.equal(all.length, 871); // final M3-reopen-v5 population
   const glue = readFileSync(new URL('../../../harness/phase-c/resolve-glue.ts', import.meta.url), 'utf8');
   // And the refusal is NOT removed: it now guards the absence of the binding
   // rather than the relation, so an interop claim still cannot be assembled

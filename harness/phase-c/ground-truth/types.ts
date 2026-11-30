@@ -17,7 +17,8 @@ export type GroundTruthRuleId =
   | 'GT-ERR-DECLARATIVE'
   | 'GT-SER-BOTH'
   | 'GT-SER-DECLARATIVE'
-  | 'GT-INTEROP-ROUNDTRIP';
+  | 'GT-INTEROP-ROUNDTRIP'
+  | 'GT-ERR-D050';
 
 export interface GroundTruthRow {
   readonly expectedValidation?: {
@@ -105,5 +106,15 @@ export const GROUND_TRUTH_RULES: Readonly<Record<GroundTruthRuleId, { readonly r
         'structural and does not by itself imply a normal outcome, which is why the five cryptographic classes are ' +
         'excluded from this rule and carry gcm.authentication instead.',
       decidedIn: 'Bloque C1',
+    },
+    'GT-ERR-D050': {
+      rationale:
+        'v8 DV-4. Design Freeze D-050 removes gcm.error from GCM-AUTHENTICATION-BYPASS and ' +
+        'GCM-ARTIFACT-STRUCTURE-CORRUPTION and states that error classification is attributable exclusively to ' +
+        'GCM-ERROR-MISCLASSIFICATION; GCM-ARTIFACT-C-T-SWAP follows the same authentication boundary. A provider ' +
+        'still rejects these stimuli, and that rejection is observed by R_val (and R_interop where eligible), but ' +
+        'R_err is not an expected relation of these classes and is therefore structurally non-comparable. This is ' +
+        'not a claim that no error occurs.',
+      decidedIn: 'v8 Specification v0.4 (DV-4, D15)',
     },
   });

@@ -85,6 +85,29 @@ export function producerInputFor(params: {
 }
 
 /**
+ * v8 / DV-5. The producer input for a CONSUMER-SIDE REQUEST stimulus: the
+ * producer operation over the DECLARED (unmutated) consumer request. For PSS,
+ * Sign_p over the message the base verify fixture declares, under the same
+ * hash, MGF hash and salt length. The intervention is NOT applied here: it
+ * lives on the consumer side and reaches the consumer through the mutated
+ * fixture, so Verify_q(M', Sign_p(M)) is what is observed.
+ */
+export function declaredProducerInputForConsumerRequest(operation: OperationId, baseFixture: unknown): unknown {
+  const f = baseFixture as any;
+  switch (operation) {
+    case 'pss':
+      return {
+        key: { role: 'private', modulusBits: f.key.modulusBits },
+        message: f.message, hash: f.hash, mgfHash: f.mgfHash, saltLengthBytes: f.saltLengthBytes,
+      };
+    default:
+      throw new ArtifactSideProducerError(
+        `Operation '${operation}' has no consumer-side request producer route.`,
+      );
+  }
+}
+
+/**
  * Substitutes the freshly produced A_0 into the fixture and runs the FROZEN
  * intervention on it.
  *

@@ -77,9 +77,36 @@ export function isArtifactBearing(mutatedFixture: unknown): boolean {
   return ARTIFACT_BEARING_FIELDS.some((k) => f[k] !== undefined);
 }
 
+/**
+ * v8 / DV-5. A CONSUMER-SIDE REQUEST stimulus: the fixture carries an artifact
+ * (so it is a consumer-role request), but the frozen intervention writes none
+ * of the artifact fields -- it alters the consumer's own request (for PSS, the
+ * message handed to verify). The carried artifact is only the baseline stand-in
+ * for what a producer emits over the DECLARED input, so a real producer
+ * execution over that declared input does not change the stimulus.
+ *
+ * Restricted to randomized producers, which is the only place the distinction
+ * changes anything: deterministic producers already reproduce A_0 exactly and
+ * keep their existing route (probe, v8: the only pair this selects is
+ * PSS-VERIFY-MESSAGE-NORMALIZATION::default; RSA-SER-ROLE-CONTAINER-BYPASS and
+ * EC-ROLE-CONTAINER-MISMATCH have the same shape but deterministic producers).
+ */
+export function isConsumerSideRequestStimulus(
+  operation: OperationId,
+  directInterventionTargets: readonly string[],
+  mutatedFixture: unknown,
+): boolean {
+  return isArtifactBearing(mutatedFixture)
+    && !directInterventionTargets.some((t) => (ARTIFACT_BEARING_FIELDS as readonly string[]).includes(t))
+    && PRODUCER_RECONSTRUCTION[operation]?.kind === 'requires-randomized-execution';
+}
+
 export function producerExecutionPreservesStimulusIdentity(
   operation: OperationId, mutatedFixture: unknown,
+  directInterventionTargets?: readonly string[],
 ): boolean {
   if (!isArtifactBearing(mutatedFixture)) return true; // the stimulus IS a producer input
+  if (directInterventionTargets !== undefined
+    && isConsumerSideRequestStimulus(operation, directInterventionTargets, mutatedFixture)) return true;
   return PRODUCER_RECONSTRUCTION[operation]?.kind === 'deterministic-from-frozen-inputs';
 }

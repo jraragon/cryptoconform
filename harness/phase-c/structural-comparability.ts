@@ -140,9 +140,11 @@ function preservesStimulusIdentity(
   try {
     poolCache ??= loadFrozenMaterialPool();
     const f0 = getFixtureResolver(mutationId, stimulusInstanceId)(mutationId, stimulusInstanceId, poolCache);
-    const fm = (getMutationImplementation(mutationId) as { mutate: (f: unknown, s: string) => unknown })
-      .mutate(f0, stimulusInstanceId);
-    value = producerExecutionPreservesStimulusIdentity(operation, fm);
+    const impl = getMutationImplementation(mutationId) as {
+      mutate: (f: unknown, s: string) => unknown; directInterventionTargets: readonly string[];
+    };
+    const fm = impl.mutate(f0, stimulusInstanceId);
+    value = producerExecutionPreservesStimulusIdentity(operation, fm, impl.directInterventionTargets);
   } catch {
     // A pair the frozen corpus cannot materialise proves no barrier here.
     value = true;
@@ -295,6 +297,14 @@ export function structuralComparability(
     case 'R_err': {
       const gt = groundTruthOrUndefined(mutationId, stimulusInstanceId);
       if (gt === undefined) return COMPARABLE;
+      if (gt.errorExpectation?.kind === 'no-error-expected' && gt.errorExpectation.ruleId === 'GT-ERR-D050') {
+        return {
+          value: 'structurally-non-comparable',
+          premise: 'D-050 (v8 DV-4): error classification for this GCM boundary class is attributable exclusively to '
+            + 'GCM-ERROR-MISCLASSIFICATION; R_err is not an expected relation of this class',
+          cause: 'structurally-non-comparable',
+        };
+      }
       if (gt.errorExpectation?.kind === 'no-error-expected') {
         return {
           value: 'structurally-non-comparable',

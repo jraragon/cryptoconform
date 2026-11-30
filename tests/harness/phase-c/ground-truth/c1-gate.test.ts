@@ -100,6 +100,12 @@ const CRYPTOGRAPHIC = new Set([
   'GCM-ARTIFACT-C-T-SWAP::default',
 ]);
 
+// v8 S1.3 / DV-4: rows whose R_err is withdrawn by Design Freeze D-050
+// (GT-ERR-D050). STRUCTURE-CORRUPTION is named by D-050 itself.
+const D050 = new Set([...CRYPTOGRAPHIC, 'GCM-ARTIFACT-STRUCTURE-CORRUPTION::default']);
+// v8 S1.3 / DV-5: R_val N/A by Design Freeze line 1216 -- operational input, no expected validation.
+const RVAL_NA = new Set(['PSS-VERIFY-MESSAGE-NORMALIZATION::default']);
+
 // =====================================================================
 // Cardinality and the three structural invariants
 // =====================================================================
@@ -112,8 +118,9 @@ test('C1: 90/90 pairs resolve exactly one row, with no orphans', () => {
 
 test('C1: the per-premise counts', () => {
   const a = auditGroundTruth();
-  assert.deepEqual(a.expectedValidation, { present: 79, absent: 11, contractDerived: 79, m3Decision: 0 });
-  assert.deepEqual(a.errorExpectation, { present: 90, contractDerived: 49, m3Decision: 41 });
+  // v8 S1.3: PSS-VERIFY loses expectedValidation (DV-5); six D-050 rows move to GT-ERR-D050 (DV-4).
+  assert.deepEqual(a.expectedValidation, { present: 78, absent: 12, contractDerived: 78, m3Decision: 0 });
+  assert.deepEqual(a.errorExpectation, { present: 90, contractDerived: 43, m3Decision: 47 });
   assert.deepEqual(a.checksRequired, { present: 53, both: 47, representationOnly: 6 });
   assert.deepEqual(a.expectedOutcome, { present: 55, absentNonEligible: 26, contractDerived: 31, m3Decision: 24 });
 });
@@ -128,6 +135,7 @@ test('I-GT2/I-GT3: presence follows the relation, and absence is never a default
       const { row } = resolveGroundTruth(e.mutationId, si.stimulusInstanceId);
       if (row.expectedValidation === undefined) {
         absent += 1;
+        if (RVAL_NA.has(`${e.mutationId}::${si.stimulusInstanceId}`)) continue;
         const F0 = getFixtureResolver(e.mutationId, si.stimulusInstanceId)(e.mutationId, si.stimulusInstanceId, pool);
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const Fm = (getMutationImplementation(e.mutationId) as any).mutate(F0, si.stimulusInstanceId);
@@ -136,7 +144,7 @@ test('I-GT2/I-GT3: presence follows the relation, and absence is never a default
       }
     }
   }
-  assert.equal(absent, 11, '6 capability + 5 error-mapping fixtures');
+  assert.equal(absent, 12, '6 capability + 5 error-mapping fixtures + PSS-VERIFY (R_val N/A, DV-5)');
 });
 
 test('a non-eligible pair carries NO expectedOutcome -- no fabricated reject', () => {
@@ -164,6 +172,9 @@ test('PROBE: every contract-anchored expectedValidation is reproduced by derivat
       const k = `${e.mutationId}::${si.stimulusInstanceId}`;
       const { row } = resolveGroundTruth(e.mutationId, si.stimulusInstanceId);
       if (row.expectedValidation === undefined) continue;
+      // v8 DV-4: these expectations rest on gcm.authentication, which has no
+      // executable validator; see the NO ORACLE test below.
+      if (CRYPTOGRAPHIC.has(k)) continue;
       const v = derive(e.mutationId, si.stimulusInstanceId, e.operation);
       if (v === null) { assert.ok(CRYPTOGRAPHIC.has(k) || row.expectedValidation.decision.kind === 'verified'); continue; }
       const expected = v.decision === 'accept' ? 'accept' : 'reject';
@@ -172,7 +183,8 @@ test('PROBE: every contract-anchored expectedValidation is reproduced by derivat
     }
   }
   assert.deepEqual(mismatches, []);
-  assert.equal(reproduced, 77, '33 accept + 44 reject');
+  // v8 S1.3: 77 - 5 cryptographic rows (now clause-anchored rejects) - PSS-VERIFY (R_val N/A).
+  assert.equal(reproduced, 71, '27 accept + 44 reject');
 });
 
 test('PROBE: every cited rejection clause is the one the contract actually raised', () => {
@@ -191,7 +203,7 @@ test('PROBE: every cited rejection clause is the one the contract actually raise
       checked += 1;
     }
   }
-  assert.equal(checked, 44);
+  assert.equal(checked, 43); // v8 DV-4: STRUCTURE-CORRUPTION's R_err withdrawn by D-050
 });
 
 test('PROBE: no-error-expected is reproduced -- the contract accepts, or there is no input at all', () => {
@@ -201,6 +213,9 @@ test('PROBE: no-error-expected is reproduced -- the contract accepts, or there i
       const { row } = resolveGroundTruth(e.mutationId, si.stimulusInstanceId);
       const ee = row.errorExpectation;
       if (ee === undefined || ee.kind !== 'no-error-expected') continue;
+      // v8 DV-4: GT-ERR-D050 does NOT claim the contract accepts; it withdraws
+      // R_err (D-050). Its rows are checked in tests/harness/v8/dv4-dv5.test.ts.
+      if (ee.ruleId === 'GT-ERR-D050') { assert.ok(D050.has(`${e.mutationId}::${si.stimulusInstanceId}`)); continue; }
       const v = derive(e.mutationId, si.stimulusInstanceId, e.operation);
       assert.ok(v === null || v.decision === 'accept',
         `${e.mutationId}: no error expected, yet the contract rejects it`);
@@ -228,10 +243,12 @@ test('NO ORACLE: the five cryptographic entries rest on the frozen clause, not o
   for (const k of CRYPTOGRAPHIC) {
     const [m, s] = k.split('::') as [string, string];
     const { row } = resolveGroundTruth(m, s);
-    assert.equal(row.errorExpectation?.kind, 'error-expected');
-    if (row.errorExpectation?.kind !== 'error-expected') throw new Error('unreachable');
-    assert.equal(row.errorExpectation.errorClass, 'authentication_failure');
-    assert.deepEqual([...row.errorExpectation.clauseIds], ['gcm.authentication']);
+    // v8 DV-4: R_err withdrawn (D-050); the rejection is now the R_val
+    // expectation, cited to gcm.authentication.
+    assert.equal(row.errorExpectation?.kind, 'no-error-expected');
+    if (row.errorExpectation?.kind !== 'no-error-expected') throw new Error('unreachable');
+    assert.equal(row.errorExpectation.ruleId, 'GT-ERR-D050');
+    assert.deepEqual([...(row.expectedValidation?.clauseIds ?? [])], ['gcm.authentication']);
     // The stronger statement: the executable contract ACCEPTS these
     // structurally -- parseAeadArtifact passes on a well-formed tampered
     // artifact -- so 'authentication_failure' provably did NOT come from
@@ -241,7 +258,9 @@ test('NO ORACLE: the five cryptographic entries rest on the frozen clause, not o
     const e = MUTATION_REGISTRY.find((x) => x.mutationId === m)!;
     const v = derive(m, s, e.operation);
     assert.equal(v?.decision, 'accept', 'structural acceptance');
-    assert.equal(row.expectedValidation?.decision.kind, 'accept');
+    // v8 DV-4: the expectation is the clause's rejection, NOT Accept_C's
+    // structural acceptance -- which is why this cannot come from a validator.
+    assert.equal(row.expectedValidation?.decision.kind, 'reject');
     assert.equal(row.expectedOutcome?.kind, 'reject', 'and the outcome is still a rejection');
   }
 });

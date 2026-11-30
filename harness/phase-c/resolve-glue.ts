@@ -27,8 +27,8 @@ import { evaluateRelation } from './relation-wiring.js';
 import { resolveGroundTruth } from './ground-truth/resolve.js';
 import { assembleConsumerInput } from './consumer-input.js';
 import { contrastClaim, type ResolvedClaim } from '../capability/capability-acquisition.js';
-import { isArtifactBearing } from './producer-stimulus-identity.js';
-import { mutateFreshArtifact, producerInputFor, realizeConsumerMaterial } from './artifact-side-producer.js';
+import { isArtifactBearing, isConsumerSideRequestStimulus } from './producer-stimulus-identity.js';
+import { declaredProducerInputForConsumerRequest, mutateFreshArtifact, producerInputFor, realizeConsumerMaterial } from './artifact-side-producer.js';
 import { realizeMutatedRsaSerMaterial, realizeRsaSerMaterial } from './wiring-realization.js';
 import type { BoundMaterial } from './execution-binding.js';
 import { runTransfer } from '../orchestration/interop-transfer.js';
@@ -324,6 +324,21 @@ export function makeResolve<TFixture, TNativeRecord>(
             // what it actually produced -- by the same frozen intervention,
             // never a second implementation of it.
             const mutated = ctx.mutation.mutate(ctx.baseFixture, ctx.stimulusInstanceId);
+            // v8 / DV-5: consumer-side request (PSS-VERIFY-MESSAGE-NORMALIZATION).
+            // The producer signs the DECLARED message; the intervention stays on
+            // the consumer side and reaches it through the mutated fixture.
+            if (isConsumerSideRequestStimulus(t.operation, ctx.mutation.directInterventionTargets, mutated)) {
+              const execution = await ctx.runOnInput(
+                t.producerAdapter,
+                declaredProducerInputForConsumerRequest(t.operation, ctx.baseFixture) as never,
+                'interop-produce',
+              );
+              const bytesHex = (execution.output as { bytes?: string } | undefined)?.bytes;
+              if (bytesHex === undefined) {
+                throw new ResolveGlueError(`${ctx.mutationId}: the producer emitted no artifact over the declared input.`);
+              }
+              return { bytesHex, execution };
+            }
             if (!isArtifactBearing(mutated)) {
               const execution = await ctx.runMutation(t.producerAdapter);
               const bytesHex = (execution.output as { bytes?: string } | undefined)?.bytes;

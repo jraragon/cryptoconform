@@ -9,6 +9,7 @@
 // It produces NO M4 dataset. What it produces carries no attestation, and a
 // test proves the scored gate refuses it.
 
+// v8 S1.3 (DV-4/DV-5): Required 886 -> 871 (649 non-interop + 222 directed); see tests/harness/v8/dv4-dv5.test.ts
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -92,11 +93,11 @@ test('M3.7.6: transported snapshot preserves the frozen evidence contracts', () 
 test('M3.7.6: the cardinalities agree across every independent walk', () => {
   const rc = recountPlan(plan);
   assert.equal(rc.planned, 1641);
-  assert.equal(rc.required, 886);
+  assert.equal(rc.required, 871);
   assert.equal(all.length, rc.required, 'binder and recount consume one predicate -- the D13 repair');
-  assert.equal(nonInteropObligations(all).length, 670);
-  assert.equal(directedTransferObligations(all).length, 216);
-  assert.equal(670 + 216, 886);
+  assert.equal(nonInteropObligations(all).length, 649);
+  assert.equal(directedTransferObligations(all).length, 222);
+  assert.equal(649 + 222, 871);
   assert.equal(rc.required + rc.notRequiredDistinct, rc.planned);
 });
 
@@ -112,7 +113,7 @@ test('M3.7.6: the frozen populations are unchanged', () => {
 test('M3.7.6: R_interop by operation, after D2', () => {
   const byOp: Record<string, number> = {};
   for (const o of directedTransferObligations(all)) byOp[o.operation] = (byOp[o.operation] ?? 0) + 1;
-  assert.deepEqual(byOp, { gcm: 66, oaep: 18, pss: 18, 'rsa-ser': 66, 'ec-ser': 48 });
+  assert.deepEqual(byOp, { gcm: 66, oaep: 18, pss: 24, 'rsa-ser': 66, 'ec-ser': 48 });
 });
 
 // =====================================================================
@@ -126,9 +127,9 @@ const orderable: OrderableObligation[] = all.map((o) => ({
 
 test('M3.7.6: the D14 order is total over the 886 Required obligations and result-independent', () => {
   const ordered = scoredOrder(orderable);
-  assert.equal(ordered.length, 886);
+  assert.equal(ordered.length, 871);
   const keys = ordered.map((o) => `${o.operation}|${o.mutationId}|${o.stimulusInstanceId}|${o.relation}|${o.scopeKey}`);
-  assert.equal(new Set(keys).size, 886, 'total: no ties');
+  assert.equal(new Set(keys).size, 871, 'total: no ties');
   const reversed = scoredOrder([...orderable].reverse()).map((o) => `${o.operation}|${o.mutationId}|${o.stimulusInstanceId}|${o.relation}|${o.scopeKey}`);
   assert.deepEqual(keys, reversed);
 });
@@ -174,7 +175,7 @@ test('M3.7.6: the COMPILED artifact reports the repaired figures', () => {
       console.log(JSON.stringify({ classes: p.classes.length, planned: r.planned, required: r.required }));
     });
   `], { cwd: repoRoot, encoding: 'utf8' }).trim();
-  assert.deepEqual(JSON.parse(out.split('\n').pop()!), { classes: 79, planned: 1641, required: 886 });
+  assert.deepEqual(JSON.parse(out.split('\n').pop()!), { classes: 79, planned: 1641, required: 871 });
 });
 
 // =====================================================================

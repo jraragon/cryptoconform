@@ -1,5 +1,6 @@
 // M3.7.3 -- the closing gate. Every R_interop obligation, real producers.
 
+// v8 S1.3 (DV-4/DV-5): -18 R_err (D-050, 6 GCM rows x 3) -3 R_val (PSS-VERIFY) +6 R_interop (PSS-VERIFY)
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -8,7 +9,7 @@ import { loadFrozenMaterialPool } from '../../../harness/phase-c/material/load.j
 import {
   bindRequiredObligations, directedTransferObligations, nonInteropObligations,
 } from '../../../harness/phase-c/execution-binding.js';
-import { isArtifactBearing } from '../../../harness/phase-c/producer-stimulus-identity.js';
+import { isArtifactBearing, isConsumerSideRequestStimulus } from '../../../harness/phase-c/producer-stimulus-identity.js';
 import { mutateFreshArtifact, producerInputFor, realizeConsumerMaterial } from '../../../harness/phase-c/artifact-side-producer.js';
 import { assembleConsumerInput } from '../../../harness/phase-c/consumer-input.js';
 import { getFixtureResolver } from '../../../harness/phase-c/fixture-index.js';
@@ -53,7 +54,11 @@ async function driveAll(): Promise<Outcome[]> {
       const b = o.binding as any;
       let producerFixture: unknown = mutated;
       let producerId = `${o.mutationId}::${b.from.family}::request-side`;
-      if (isArtifactBearing(mutated)) {
+      if (isConsumerSideRequestStimulus(o.operation, impl.directInterventionTargets, mutated)) {
+        // v8 DV-5: the producer signs the declared message (executed for real
+        // in tests/harness/v8/dv4-dv5.test.ts); the consumer gets the mutated request.
+        producerId = `${o.mutationId}::${b.from.family}::consumer-side-request`;
+      } else if (isArtifactBearing(mutated)) {
         // The producer role is PROPAGATED from the frozen artifact selection,
         // per operation, never defaulted and never read from the DER.
         const role = o.operation === 'ec-ser' ? ecArtifactProducerRole(o.mutationId, o.stimulusInstanceId, pool)
@@ -102,25 +107,25 @@ const driven = await driveAll();
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 test('M3.7.3 CLOSING: 216 obligations, 216 resolved, 0 unresolved', () => {
-  assert.equal(interop.length, 216);
+  assert.equal(interop.length, 222);
   assert.deepEqual(driven.filter((d) => !d.resolved).map((d) => d.why), []);
-  assert.equal(driven.filter((d) => d.resolved).length, 216);
+  assert.equal(driven.filter((d) => d.resolved).length, 222);
 });
 
 test('M3.7.3 CLOSING: the per-operation breakdown', () => {
   const byOp: Record<string, number> = {};
   for (const d of driven) if (d.resolved) byOp[d.op] = (byOp[d.op] ?? 0) + 1;
-  assert.deepEqual(byOp, { gcm: 66, oaep: 18, pss: 18, 'rsa-ser': 66, 'ec-ser': 48 });
+  assert.deepEqual(byOp, { gcm: 66, oaep: 18, pss: 24, 'rsa-ser': 66, 'ec-ser': 48 });
 });
 
 test('M3.7.3 CLOSING: 886 required obligations, 670 + 216', () => {
-  assert.equal(all.length, 886);
-  assert.equal(nonInteropObligations(all).length, 670);
+  assert.equal(all.length, 871);
+  assert.equal(nonInteropObligations(all).length, 649);
   assert.equal(nonInteropObligations(all).length + interop.length, all.length);
 });
 
 test('M3.7.3 CLOSING: every obligation names a producer identity', () => {
-  assert.equal(driven.filter((d) => d.resolved && d.producerId.length > 0).length, 216);
+  assert.equal(driven.filter((d) => d.resolved && d.producerId.length > 0).length, 222);
 });
 
 test('M3.7.3: the producer role is DERIVED per operation, not defaulted', () => {

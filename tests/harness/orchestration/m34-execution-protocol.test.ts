@@ -145,7 +145,8 @@ console.log(JSON.stringify({
     // could not resolve its frozen assets, the pool would fail to load and
     // the plan would not assemble at all.
     assert.deepEqual(compiled, {
-      classes: 79, gtPairs: 90, planned: 1641, required: 886, eligibilityPairs: 81,
+      classes: 79, gtPairs: 90, planned: 1641, required: 871, // v8 S1.3 (DV-4/DV-5)
+      eligibilityPairs: 81,
     });
   } finally {
     rmSync(probe, { force: true });

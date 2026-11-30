@@ -199,11 +199,12 @@ test('C2: the recount, with every overlap counted once', () => {
   // not the union -- is unchanged and is what these assertions still protect.
   const r = recountPlan(plan);
   assert.equal(r.planned, 1641);
-  assert.equal(r.required, 886);
-  assert.equal(r.notRequiredDistinct, 755);
+  // v8 S1.3 (DV-4/DV-5): 15 obligations move to the structural barrier (+21 -6).
+  assert.equal(r.required, 871);
+  assert.equal(r.notRequiredDistinct, 770);
 
   assert.equal(r.notRequiredContractuallyNonEligible, 126);
-  assert.equal(r.notRequiredStructurallyNonComparable, 582);
+  assert.equal(r.notRequiredStructurallyNonComparable, 597);
   assert.equal(r.notRequiredNotExecutable, 142);
   assert.equal(r.overlapNonEligibleAndNotExecutable, 32);
   assert.equal(r.overlapNonComparableAndNotExecutable, 63);
