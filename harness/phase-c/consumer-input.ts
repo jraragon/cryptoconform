@@ -185,21 +185,30 @@ export function assembleConsumerInput(params: {
     // exported bytes and the role the container declares -- the same role the
     // producer exported, since a container does not change role in transit.
     case 'rsa-ser':
-    case 'ec-ser':
+    case 'ec-ser': {
+      // v8.1 / DV-9: the consumer's own requested role, when its fixture
+      // states one (the role-container classes intervene exactly there);
+      // otherwise the role of the fixture, otherwise the role the transferred
+      // container declares (bound material). v8 read only 'role', so the
+      // flipped requestedRole never reached the importer.
+      const role = f?.requestedRole !== undefined
+        ? { value: f.requestedRole, provenance: 'producer-fixture' as FieldProvenance }
+        : fromFixtureOrMaterial('role', 'role', operation);
       return {
         operation,
         input: {
           artifactHex,
-          requestedRole: fromFixtureOrMaterial('role', 'role', operation).value as string,
+          requestedRole: role.value as string,
           ...(params.expectedMaterial === undefined
             ? {}
             : { expectedMaterial: params.expectedMaterial }),
         },
         provenance: {
           artifactHex: 'transferred-artifact',
-          requestedRole: fromFixtureOrMaterial('role', 'role', operation).provenance,
+          requestedRole: role.provenance,
         },
       };
+    }
 
     // HKDF has no producer/consumer split at all, so it has no R_interop
     // obligation and must never reach this function.

@@ -76,7 +76,7 @@ function roleFor(operation: OperationId, artifactSide: boolean) {
 }
 
 /** The artifact role a serialization class's own container declares. */
-function serializationRole(o: BoundObligation, fixture: any, pool: FrozenMaterialPool, baseFixture?: any): 'public' | 'private' | undefined {
+export function serializationRole(o: BoundObligation, fixture: any, pool: FrozenMaterialPool, baseFixture?: any): 'public' | 'private' | undefined {
   if (o.operation !== 'rsa-ser' && o.operation !== 'ec-ser') return undefined;
   try {
     return o.operation === 'rsa-ser'

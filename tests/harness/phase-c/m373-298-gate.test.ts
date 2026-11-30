@@ -1,6 +1,7 @@
 // M3.7.3 -- the closing gate. Every R_interop obligation, real producers.
 
 // v8 S1.3 (DV-4/DV-5): -18 R_err (D-050, 6 GCM rows x 3) -3 R_val (PSS-VERIFY) +6 R_interop (PSS-VERIFY)
+import { serializationRole } from '../../../harness/orchestration/class-wiring.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -100,7 +101,7 @@ async function driveAll(): Promise<Outcome[]> {
       registered.push(producerId);
       assembleConsumerInput({
         operation: o.operation, producerFixture, artifactHex: 'aabbcc',
-        ...(b.material ? { boundMaterial: realizeConsumerMaterial(o.operation, b.material) } : {}),
+        ...(b.material ? { boundMaterial: realizeConsumerMaterial(o.operation, b.material, serializationRole(o, mutated, pool, f0)) } : {}),
       });
       out.push({ resolved: true, op: o.operation, producerId });
     } catch (e) {

@@ -45,6 +45,17 @@ const ARTIFACT_FIELD: Readonly<Partial<Record<OperationId, string>>> = Object.fr
   gcm: 'artifact', 'rsa-ser': 'artifact', 'ec-ser': 'artifact',
 });
 
+/** v8.1 / DV-9: a serialization role is propagated, never defaulted. */
+function requireProducerRole(operation: OperationId, role: 'public' | 'private' | undefined): 'public' | 'private' {
+  if (role === undefined) {
+    throw new ArtifactSideProducerError(
+      `${operation}: the producer role is undetermined; the frozen artifact selection propagated none. ` +
+      'Refusing rather than defaulting to a role.',
+    );
+  }
+  return role;
+}
+
 /**
  * The producer's input, built from nominal frozen material alone.
  *
@@ -71,11 +82,11 @@ export function producerInputFor(params: {
       };
     }
     case 'rsa-ser':
-      return realizeRsaSerMaterial(material, params.producerRole ?? 'private');
+      return realizeRsaSerMaterial(material, requireProducerRole(operation, params.producerRole));
     case 'ec-ser':
       // The role is PROPAGATED from the frozen artifact selection, never a
       // default and never read from the DER.
-      return realizeEcSerMaterial(material, params.producerRole ?? 'private');
+      return realizeEcSerMaterial(material, requireProducerRole(operation, params.producerRole));
     default:
       throw new ArtifactSideProducerError(
         `Operation '${operation}' has no artifact-side producer route. PSS artifact-side obligations were removed ` +
@@ -145,12 +156,26 @@ export function mutateFreshArtifact(params: {
  * and AAD it was encrypted under; the serialization consumers need the role
  * their container declares.
  */
-export function realizeConsumerMaterial(operation: OperationId, material: BoundMaterial): unknown {
+export function realizeConsumerMaterial(
+  operation: OperationId, material: BoundMaterial, serializationRole?: 'public' | 'private',
+): unknown {
   const m = material.value as any;
   switch (operation) {
     case 'gcm': return { key: m.key, aad: m.aad };
     case 'rsa-ser':
-    case 'ec-ser': return { role: 'private' };
+    case 'ec-ser':
+      // v8.1 / DV-9: the role the transferred container declares -- the role
+      // the frozen artifact selection propagated to the producer. v8 returned
+      // 'private' unconditionally, so every SPKI artifact stimulus was imported
+      // as a private key and the role-container intervention never reached
+      // the consumer.
+      if (serializationRole === undefined) {
+        throw new ArtifactSideProducerError(
+          `${operation}: the consumer role is undetermined; the binding propagated no serialization role. ` +
+          'Refusing rather than defaulting to a role.',
+        );
+      }
+      return { role: serializationRole };
     default: return undefined;
   }
 }

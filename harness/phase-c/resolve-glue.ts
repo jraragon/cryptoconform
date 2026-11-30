@@ -488,7 +488,7 @@ export function makeResolve<TFixture, TNativeRecord>(
               // The SAME material the producer executed from. An artifact-side
               // fixture carries no key or role, and taking them from anywhere
               // else would be a second decision.
-              ...(t.material === undefined ? {} : { boundMaterial: realizeConsumerMaterial(t.operation, t.material) }),
+              ...(t.material === undefined ? {} : { boundMaterial: realizeConsumerMaterial(t.operation, t.material, t.serializationRole) }),
               ...(rsaExpectedMaterial === undefined ? {} : { expectedMaterial: rsaExpectedMaterial }),
             });
             return ctx.runOnInput(t.consumerAdapter, assembled.input as never, 'interop-consume');
