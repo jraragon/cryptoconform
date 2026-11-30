@@ -36,8 +36,31 @@ import type { BackendIdentity } from '../schema/backend-identity.js';
 import type { OperationId } from '../schema/capability.js';
 import { observeSerialization } from './serialization-observer.js';
 import { materializeDispatch } from '../orchestration/dispatch-materialization.js';
+import { classifySdkError } from './sdk-error-class.js';
 
 export class ResolveGlueError extends Error {}
+
+/**
+ * v8 / DV-2 -- projects what the execution actually decided into the SAME
+ * shape as the frozen expectation. v7 always reduced it to accept/reject, so
+ * an expectation of kind 'verified' could never match (PSS-VERIFICATION-
+ * FALSE-ACCEPT / -FALSE-REJECT were scored divergent on all three backends
+ * although each returned the correct verification value).
+ */
+export function projectValidationObservation(
+  expected: { readonly kind: string },
+  execution: { readonly outcome: { readonly kind: string }; readonly output?: { readonly bytes?: unknown } },
+): { kind: 'accept' } | { kind: 'reject' } | { kind: 'verified'; value: boolean } {
+  if (execution.outcome.kind !== 'accept') return { kind: 'reject' };
+  if (expected.kind === 'verified') {
+    const bytes = execution.output?.bytes;
+    if (bytes !== 'true' && bytes !== 'false') {
+      throw new ResolveGlueError(`A verification was accepted but reported no boolean result (got ${String(bytes)}).`);
+    }
+    return { kind: 'verified', value: bytes === 'true' };
+  }
+  return { kind: 'accept' };
+}
 
 export interface ResolveDeps<TFixture, TNativeRecord> {
   /** The adapter this relation's evidence comes from, already dispatched. */
@@ -122,7 +145,7 @@ export function makeResolve<TFixture, TNativeRecord>(
         participants.push(execution.executionId);
         state = evaluateRelation('R_val', {
           expected: gt.expectedValidation.decision, execution,
-          observed: execution.outcome.kind === 'accept' ? { kind: 'accept' } : { kind: 'reject' },
+          observed: projectValidationObservation(gt.expectedValidation.decision, execution),
         });
         break;
       }
@@ -130,12 +153,24 @@ export function makeResolve<TFixture, TNativeRecord>(
         const execution = await ctx.runMutation(deps.adapter);
         participants.push(execution.executionId);
         const expected = gt.errorExpectation?.kind === 'error-expected' ? gt.errorExpectation.errorClass : undefined;
+        // v8 / DV-1: the error is CLASSIFIED (spec v0.4); v7 passed the whole
+        // detail string. A rejection is classified only when one occurred.
+        let observedErrorClass: string | undefined;
+        if (execution.outcome.kind === 'reject') {
+          const c = classifySdkError(execution.outcome.detail);
+          if (c.kind === 'instrument-error') {
+            throw new ResolveGlueError(`${ctx.mutationId}::${ctx.stimulusInstanceId}: R_err ${c.reason} -- instrument error, aborting.`);
+          }
+          observedErrorClass = c.kind === 'contract-class' ? c.errorClass
+            : c.kind === 'foreign-class' ? c.token
+            : undefined; // acquisition-error: no class acquired
+        }
         state = evaluateRelation('R_err', {
           execution,
           rejectionOccurred: execution.outcome.kind === 'reject',
           ...(expected === undefined ? {} : { expectedErrorClass: expected }),
           // From the SDK layer only, never from nativeObservation.
-          ...(execution.outcome.detail === undefined ? {} : { observedErrorClass: execution.outcome.detail }),
+          ...(observedErrorClass === undefined ? {} : { observedErrorClass }),
         });
         break;
       }
