@@ -30,13 +30,23 @@ export const OAEP_MESSAGE_NORMALIZATION: MutationImplementation<OaepEncryptReque
 export const OAEP_CIPHERTEXT_COMPUTATION_DIVERGENCE: MutationImplementation<OaepEncryptRequest> = {
   mutationId: 'OAEP-CIPHERTEXT-COMPUTATION-DIVERGENCE',
   directInterventionTargets: ['plaintext'],
-  mutate: (fixture) => ({ ...fixture, plaintext: probe(MAX_MESSAGE_LEN_BYTES, 3) }), // full-length probe, a genuinely different boundary from MESSAGE-NORMALIZATION's short probe
+  // v8 / S1.5 (Annex C, campaign A): the input stays the DECLARED request;
+  // the defect is materialized in the SDK layer, after the provider call
+  // (harness/mutations/sdk-layer.ts). directInterventionTargets keeps the v7
+  // value only as the frozen fixture-shape selector; the v7 stimulus is
+  // preserved in the v7 evidence and in git history.
+  mutate: (fixture) => fixture, // v7: probe(MAX_MESSAGE_LEN_BYTES, 3) -- // full-length probe, a genuinely different boundary from MESSAGE-NORMALIZATION's short probe
 };
 
 export const OAEP_CIPHERTEXT_LENGTH_DIVERGENCE: MutationImplementation<OaepEncryptRequest> = {
   mutationId: 'OAEP-CIPHERTEXT-LENGTH-DIVERGENCE',
   directInterventionTargets: ['plaintext'],
-  mutate: (fixture) => ({ ...fixture, plaintext: new Uint8Array(0) }), // zero-length probe -- |C|=k=384 always per the frozen profile; this is the other boundary from COMPUTATION-DIVERGENCE's full-length probe
+  // v8 / S1.5 (Annex C, campaign A): the input stays the DECLARED request;
+  // the defect is materialized in the SDK layer, after the provider call
+  // (harness/mutations/sdk-layer.ts). directInterventionTargets keeps the v7
+  // value only as the frozen fixture-shape selector; the v7 stimulus is
+  // preserved in the v7 evidence and in git history.
+  mutate: (fixture) => fixture, // v7: zero-length probe -- |C|=k=384 always per the frozen profile; this is the other boundary from COMPUTATION-DIVERGENCE's full-length probe
 };
 
 export const OAEP_MODULUS_PROFILE_BYPASS: MutationImplementation<OaepEncryptRequest> = {

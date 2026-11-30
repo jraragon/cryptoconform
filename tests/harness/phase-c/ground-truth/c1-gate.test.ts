@@ -123,7 +123,7 @@ test('C1: the per-premise counts', () => {
   const a = auditGroundTruth();
   // v8 S1.3: PSS-VERIFY loses expectedValidation (DV-5); six D-050 rows move to GT-ERR-D050 (DV-4).
   assert.deepEqual(a.expectedValidation, { present: 78, absent: 12, contractDerived: 78, m3Decision: 0 });
-  assert.deepEqual(a.errorExpectation, { present: 90, contractDerived: 43, m3Decision: 47 });
+  assert.deepEqual(a.errorExpectation, { present: 90, contractDerived: 42, m3Decision: 48 }); // v8 S1.5: DER-EXPORT declares the valid key
   assert.deepEqual(a.checksRequired, { present: 53, both: 47, representationOnly: 6 });
   assert.deepEqual(a.expectedOutcome, { present: 55, absentNonEligible: 26, contractDerived: 31, m3Decision: 24 });
 });
@@ -206,7 +206,7 @@ test('PROBE: every cited rejection clause is the one the contract actually raise
       checked += 1;
     }
   }
-  assert.equal(checked, 43); // v8 DV-4: STRUCTURE-CORRUPTION's R_err withdrawn by D-050
+  assert.equal(checked, 42); // v8 DV-4: STRUCTURE-CORRUPTION's R_err withdrawn by D-050; v8 S1.5: DER-EXPORT now valid
 });
 
 test('PROBE: no-error-expected is reproduced -- the contract accepts, or there is no input at all', () => {
@@ -226,7 +226,7 @@ test('PROBE: no-error-expected is reproduced -- the contract accepts, or there i
       checked += 1;
     }
   }
-  assert.equal(checked, 41);
+  assert.equal(checked, 42); // v8 S1.5: + RSA-SER-DER-EXPORT-DIVERGENCE
 });
 
 // =====================================================================

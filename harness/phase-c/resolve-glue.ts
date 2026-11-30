@@ -31,6 +31,7 @@ import { isArtifactBearing, isConsumerSideRequestStimulus } from './producer-sti
 import { declaredProducerInputForConsumerRequest, mutateFreshArtifact, producerInputFor, realizeConsumerMaterial } from './artifact-side-producer.js';
 import { realizeMutatedEcSerMaterial, realizeMutatedRsaSerMaterial, realizeRsaSerMaterial } from './wiring-realization.js';
 import { isValidityImportClass, rawValidityMutation } from './mutation-index.js';
+import { sdkLayerOf, withConsumerIntervention, withProducerIntervention } from '../mutations/sdk-layer.js';
 import type { BoundMaterial } from './execution-binding.js';
 import { runTransfer } from '../orchestration/interop-transfer.js';
 import type { BackendIdentity } from '../schema/backend-identity.js';
@@ -118,12 +119,41 @@ export interface ResolveDeps<TFixture, TNativeRecord> {
  * branching here, and no way to introduce one: the mutation arrives already
  * selected in the context.
  */
+/**
+ * v8 / S1.5 -- the ONE place where an Annex C SDK-layer intervention is
+ * applied. A producer-side class wraps every adapter that produces (the
+ * provider still receives the declared request); a consumer-side class
+ * replaces the interoperability consumer. Classes without one are untouched.
+ */
+export function applySdkLayer<TFixture, TNativeRecord>(
+  mutationId: string, deps: ResolveDeps<TFixture, TNativeRecord>,
+): ResolveDeps<TFixture, TNativeRecord> {
+  const iv = sdkLayerOf(mutationId);
+  if (iv === undefined) return deps;
+  if (iv.side === 'producer') {
+    return {
+      ...deps,
+      adapter: withProducerIntervention(iv, deps.adapter),
+      ...(deps.counterpart === undefined ? {} : { counterpart: withProducerIntervention(iv, deps.counterpart) }),
+      ...(deps.transfer === undefined ? {} : {
+        transfer: { ...deps.transfer, producerAdapter: withProducerIntervention(iv, deps.transfer.producerAdapter) },
+      }),
+    };
+  }
+  return deps.transfer === undefined ? deps : {
+    ...deps,
+    transfer: { ...deps.transfer, consumerAdapter: withConsumerIntervention(iv, deps.transfer.consumerAdapter) },
+  };
+}
+
 export function makeResolve<TFixture, TNativeRecord>(
   relation: PlannedObservation['relation'],
   scope: PlannedObservation['scope'],
-  deps: ResolveDeps<TFixture, TNativeRecord>,
+  rawDeps: ResolveDeps<TFixture, TNativeRecord>,
 ): (ctx: PlanEntryContext<TFixture, TNativeRecord>) => Promise<RelationObservation> {
   return async (ctx) => {
+    const deps = applySdkLayer(ctx.mutationId, rawDeps);
+    const sdkConsumerSide = sdkLayerOf(ctx.mutationId)?.side === 'consumer';
     // The expectation is READ, never derived. A missing row is a refusal:
     // an unstated normative premise is not an empty one.
     const gt = resolveGroundTruth(ctx.mutationId, ctx.stimulusInstanceId).row;
@@ -345,6 +375,17 @@ export function makeResolve<TFixture, TNativeRecord>(
             // admission check), and the consumer imports what it produced.
             // The intervention is the frozen one; only the encoder differs from
             // the non-interop stimulus, and here it is the producer's own.
+            // v8 / S1.5: a consumer-side SDK intervention (GCM-AAD-IGNORED). The
+            // producer encrypts the DECLARED request; the declared difference
+            // reaches the consumer through the mutated fixture.
+            if (sdkConsumerSide) {
+              const execution = await ctx.runOnInput(t.producerAdapter, ctx.baseFixture as never, 'interop-produce');
+              const bytesHex = (execution.output as { bytes?: string } | undefined)?.bytes;
+              if (bytesHex === undefined) {
+                throw new ResolveGlueError(`${ctx.mutationId}: the producer emitted no artifact over the declared request.`);
+              }
+              return { bytesHex, execution };
+            }
             if (isValidityImportClass(ctx.mutationId)) {
               const invalid = rawValidityMutation(ctx.mutationId)(ctx.baseFixture, ctx.stimulusInstanceId);
               const execution = await ctx.runOnInput(
@@ -413,7 +454,9 @@ export function makeResolve<TFixture, TNativeRecord>(
             // parameters come from the frozen material, which is declared.
             const mutatedFixture =
               ctx.mutation.mutate(ctx.baseFixture, ctx.stimulusInstanceId);
-            const consumerFixture = consumerFixtureFor(ctx.baseFixture, mutatedFixture);
+            const consumerFixture = sdkConsumerSide
+              ? mutatedFixture // v8 / S1.5: the consumer's own declared parameters
+              : consumerFixtureFor(ctx.baseFixture, mutatedFixture);
 
             const rsaExpectedMaterial =
               t.operation === 'rsa-ser' && t.serializationRole !== undefined

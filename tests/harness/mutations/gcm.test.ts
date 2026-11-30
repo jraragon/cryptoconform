@@ -10,6 +10,7 @@ import {
 import { touchedFieldsOutsideAllowed, fieldChanged, directTargetsAreSubsetOfGamma0 } from '../../../harness/mutations/framework.js';
 import { MUTATION_REGISTRY } from '../../../harness/registry/mutations.js';
 import { buildAeadArtifact, KEY_LEN_BYTES, IV_LEN_BYTES, TAG_LEN_BYTES, type GcmEncryptRequest } from '../../../src/contract/gcm.js';
+import { sdkLayerOf } from '../../../harness/mutations/sdk-layer.js';
 
 function baseFixture(): GcmEncryptRequest {
   return {
@@ -60,7 +61,7 @@ for (const impl of GCM_REQUEST_MUTATIONS) {
       assert.deepEqual(violations, []);
     });
 
-    test(`${impl.mutationId} [${stimulusId}]: target field actually changes`, () => {
+    test(`${impl.mutationId} [${stimulusId}]: target field actually changes`, { skip: sdkLayerOf(impl.mutationId)?.side === 'producer' ? 'v8 S1.5: an Annex C SDK-layer class hands the provider the DECLARED request (tests/harness/v8/s15-m2.test.ts)' : false }, () => {
       const fixture = baseFixture();
       const mutated = impl.mutate(fixture, stimulusId) as unknown as Record<string, unknown>;
       assert.ok(impl.directInterventionTargets.some((f) => fieldChanged(fixture as unknown as Record<string, unknown>, mutated, f)));

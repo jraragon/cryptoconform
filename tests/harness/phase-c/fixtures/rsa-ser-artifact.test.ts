@@ -17,6 +17,7 @@ const getMutationImplementation = (id: string) => RAW_MUTATION_INDEX.get(id)!;
 import { MUTATION_REGISTRY } from '../../../../harness/registry/mutations.js';
 import { importRsaSer } from '../../../../src/contract/rsa-ser.js';
 import type { RsaPrivateMaterial } from '../../../../src/contract/rsa-ser.js';
+import { sdkLayerOf } from '../../../../harness/mutations/sdk-layer.js';
 
 const pool = loadFrozenMaterialPool();
 const big = (b: Uint8Array) => BigInt('0x' + Buffer.from(b).toString('hex'));
@@ -209,6 +210,8 @@ test('M3.2.4b-2.15 (H3): all 19 pairs are genuinely pre-mutation, with no runtim
   for (const [m, s] of RSA_ARTIFACT_STIMULUS_PAIRS) {
     const base = resolveRsaArtifactFixture(m, s, pool);
     const mutated = getMutationImplementation(m).mutate(base, s) as typeof base;
+    // v8 S1.5: an Annex C SDK-layer class hands the provider the DECLARED request (tests/harness/v8/s15-m2.test.ts)
+    if (sdkLayerOf(m)?.side === 'producer') { assert.equal(mutated, base); continue; }
     assert.notDeepEqual(mutated, base, `${m}::${s}`);
   }
 });

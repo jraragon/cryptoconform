@@ -154,7 +154,12 @@ export const RSA_SER_DER_EXPORT_DIVERGENCE: MutationImplementation<RsaPublicMate
   // A probe value likely to expose leading-zero/padding handling differences:
   // an n whose top byte is >=0x80, forcing the INTEGER encoder's own
   // leading-zero-byte insertion path (encodeInteger's own documented behavior).
-  mutate: (material) => ({ ...material, n: 0xffn * 256n + 0x01n }),
+  // v8 / S1.5 (Annex C, campaign A): the input stays the DECLARED request;
+  // the defect is materialized in the SDK layer, after the provider call
+  // (harness/mutations/sdk-layer.ts). directInterventionTargets keeps the v7
+  // value only as the frozen fixture-shape selector; the v7 stimulus is
+  // preserved in the v7 evidence and in git history.
+  mutate: (material) => material, // v7: n = 0xff01
 };
 
 export const RSA_SER_CONTAINER_IMPORT_BYPASS: MutationImplementation<{ readonly artifact: Uint8Array }> = {
@@ -199,21 +204,12 @@ const CONTAINER_EXPORT_FALLBACK_EXPONENT = 7n;
 export const RSA_SER_CONTAINER_EXPORT_DIVERGENCE: MutationImplementation<RsaPublicMaterial> = {
   mutationId: 'RSA-SER-CONTAINER-EXPORT-DIVERGENCE',
   directInterventionTargets: ['e'],
-  mutate: (material) => {
-    const historic = 65537n % material.n;
-    // The postcondition the original silently lacked: the result must
-    // actually differ from the input.
-    const e = historic !== material.e && historic > 1n
-      ? historic
-      : CONTAINER_EXPORT_FALLBACK_EXPONENT;
-    if (e === material.e) {
-      throw new Error(
-        'RSA-SER-CONTAINER-EXPORT-DIVERGENCE: no divergent public exponent available for this key ' +
-        `(e=${material.e}); the intervention would be a no-op.`,
-      );
-    }
-    return { ...material, e };
-  },
+  // v8 / S1.5 (Annex C, campaign A): the input stays the DECLARED request;
+  // the defect is materialized in the SDK layer, after the provider call
+  // (harness/mutations/sdk-layer.ts). directInterventionTargets keeps the v7
+  // value only as the frozen fixture-shape selector; the v7 stimulus is
+  // preserved in the v7 evidence and in git history.
+  mutate: (material) => material, // v7: e := 65537 mod n (or a fallback exponent)
 };
 
 export const RSA_SER_TRAILING_DATA_BYPASS: MutationImplementation<{ readonly artifact: Uint8Array }> = {
@@ -251,7 +247,12 @@ export const RSA_SER_OID_IMPORT_PROFILE_BYPASS: MutationImplementation<{ readonl
 export const RSA_SER_OID_EXPORT_DIVERGENCE: MutationImplementation<RsaPublicMaterial> = {
   mutationId: 'RSA-SER-OID-EXPORT-DIVERGENCE',
   directInterventionTargets: ['n'],
-  mutate: (material) => ({ ...material, n: material.n + 2n }), // distinct probe from DER-EXPORT-DIVERGENCE's own leading-byte-forcing value
+  // v8 / S1.5 (Annex C, campaign A): the input stays the DECLARED request;
+  // the defect is materialized in the SDK layer, after the provider call
+  // (harness/mutations/sdk-layer.ts). directInterventionTargets keeps the v7
+  // value only as the frozen fixture-shape selector; the v7 stimulus is
+  // preserved in the v7 evidence and in git history.
+  mutate: (material) => material, // v7: n + 2 -- // distinct probe from DER-EXPORT-DIVERGENCE's own leading-byte-forcing value
 };
 
 export const RSA_SER_PARAMETERS_IMPORT_PROFILE_BYPASS: MutationImplementation<{ readonly artifact: Uint8Array }> = {
@@ -271,7 +272,12 @@ export const RSA_SER_PARAMETERS_IMPORT_PROFILE_BYPASS: MutationImplementation<{ 
 export const RSA_SER_PARAMETERS_EXPORT_CANONICALIZATION_DIVERGENCE: MutationImplementation<RsaPublicMaterial> = {
   mutationId: 'RSA-SER-PARAMETERS-EXPORT-CANONICALIZATION-DIVERGENCE',
   directInterventionTargets: ['e'],
-  mutate: (material) => ({ ...material, e: 5n }), // a third, distinct valid-e probe from the other two export-divergence classes
+  // v8 / S1.5 (Annex C, campaign A): the input stays the DECLARED request;
+  // the defect is materialized in the SDK layer, after the provider call
+  // (harness/mutations/sdk-layer.ts). directInterventionTargets keeps the v7
+  // value only as the frozen fixture-shape selector; the v7 stimulus is
+  // preserved in the v7 evidence and in git history.
+  mutate: (material) => material, // v7: e = 5 -- // a third, distinct valid-e probe from the other two export-divergence classes
 };
 
 export const RSA_SER_ARTIFACT_MUTATIONS = {

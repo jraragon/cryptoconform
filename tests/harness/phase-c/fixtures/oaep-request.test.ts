@@ -13,6 +13,7 @@ import { MUTATION_REGISTRY } from '../../../../harness/registry/mutations.js';
 import {
   validateOaepEncryptRequest, validateOaepDecryptRequest, MODULUS_BITS, OAEP_HASH, K_BYTES,
 } from '../../../../src/contract/oaep.js';
+import { sdkLayerOf } from '../../../../harness/mutations/sdk-layer.js';
 
 const pool = loadFrozenMaterialPool();
 
@@ -69,6 +70,8 @@ test('M3.2.4b-2.4 (H3): no mutate() call in the resolver, and every pair is genu
   for (const [m, s] of OAEP_REQUEST_STIMULUS_PAIRS) {
     const base = resolveOaepRequestFixture(m, s, pool);
     const mutated = getMutationImplementation(m).mutate(base, s) as typeof base;
+    // v8 S1.5: an Annex C SDK-layer class hands the provider the DECLARED request (tests/harness/v8/s15-m2.test.ts)
+    if (sdkLayerOf(m)?.side === 'producer') { assert.equal(mutated, base); continue; }
     assert.notDeepEqual(mutated, base, `${m}::${s} must genuinely change under mutation`);
   }
 });

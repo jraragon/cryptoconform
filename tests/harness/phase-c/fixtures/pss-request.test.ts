@@ -12,6 +12,7 @@ import type { PssValidSignatureArtifact, Rsa3072KeyPairMaterial } from '../../..
 import { getMutationImplementation } from '../../../../harness/phase-c/mutation-index.js';
 import { MUTATION_REGISTRY } from '../../../../harness/registry/mutations.js';
 import { validatePssSignRequest, validatePssVerifyRequest, MODULUS_BITS, PSS_HASH, SALT_LEN_BYTES } from '../../../../src/contract/pss.js';
+import { sdkLayerOf } from '../../../../harness/mutations/sdk-layer.js';
 
 const pool = loadFrozenMaterialPool();
 
@@ -140,6 +141,8 @@ test('M3.2.4b-2.6 (H3): no mutate() call, and all 9 pairs are genuinely pre-muta
   for (const [m, s] of PSS_REQUEST_STIMULUS_PAIRS) {
     const base = resolvePssRequestFixture(m, s, pool);
     const mutated = getMutationImplementation(m).mutate(base, s) as typeof base;
+    // v8 S1.5: an Annex C SDK-layer class hands the provider the DECLARED request (tests/harness/v8/s15-m2.test.ts)
+    if (sdkLayerOf(m)?.side === 'producer') { assert.equal(mutated, base); continue; }
     assert.notDeepEqual(mutated, base, `${m}::${s}`);
   }
 });

@@ -41,13 +41,23 @@ export const PSS_SIGN_MESSAGE_NORMALIZATION: MutationImplementation<PssSignReque
 export const PSS_SIGNATURE_COMPUTATION_DIVERGENCE: MutationImplementation<PssSignRequest> = {
   mutationId: 'PSS-SIGNATURE-COMPUTATION-DIVERGENCE',
   directInterventionTargets: ['message'],
-  mutate: (fixture) => ({ ...fixture, message: probe(64, 7) }), // a genuinely distinct probe from SIGN-MESSAGE-NORMALIZATION's
+  // v8 / S1.5 (Annex C, campaign A): the input stays the DECLARED request;
+  // the defect is materialized in the SDK layer, after the provider call
+  // (harness/mutations/sdk-layer.ts). directInterventionTargets keeps the v7
+  // value only as the frozen fixture-shape selector; the v7 stimulus is
+  // preserved in the v7 evidence and in git history.
+  mutate: (fixture) => fixture, // v7: probe(64, 7) -- // a genuinely distinct probe from SIGN-MESSAGE-NORMALIZATION's
 };
 
 export const PSS_SIGNATURE_LENGTH_DIVERGENCE: MutationImplementation<PssSignRequest> = {
   mutationId: 'PSS-SIGNATURE-LENGTH-DIVERGENCE',
   directInterventionTargets: ['message'],
-  mutate: (fixture) => ({ ...fixture, message: new Uint8Array(0) }), // zero-length probe: |signature|=K_BYTES always per the frozen profile
+  // v8 / S1.5 (Annex C, campaign A): the input stays the DECLARED request;
+  // the defect is materialized in the SDK layer, after the provider call
+  // (harness/mutations/sdk-layer.ts). directInterventionTargets keeps the v7
+  // value only as the frozen fixture-shape selector; the v7 stimulus is
+  // preserved in the v7 evidence and in git history.
+  mutate: (fixture) => fixture, // v7: zero-length probe: |signature|=K_BYTES always per the frozen profile
 };
 
 export const PSS_MODULUS_PROFILE_BYPASS: MutationImplementation<PssSignRequest> = {

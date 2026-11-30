@@ -40,14 +40,14 @@ test('M3-H4: the defect is real -- the historic formula degenerates on a 3072-bi
   assert.equal(F0.e, 65537n, 'and the frozen key own exponent IS 65537 -- hence the no-op');
 });
 
-test('M3-H4: on the real key the mutation now genuinely diverges', () => {
+test('M3-H4: on the real key the mutation now genuinely diverges', { skip: 'v8 S1.5: v7 stimulus retired by Annex C (campaign A); the class is now an SDK-layer writer defect -- tests/harness/v8/s15-m2.test.ts' }, () => {
   const F0 = frozenPublic();
   const F1 = mutateWith(CONTAINER_ID, F0);
   assert.notEqual(F1.e, F0.e);
   assert.equal(F1.e, 7n, 'the deterministic fallback');
 });
 
-test('M3-H4: the historic TOY behaviour is preserved exactly -- 877, as before', () => {
+test('M3-H4: the historic TOY behaviour is preserved exactly -- 877, as before', { skip: 'v8 S1.5: v7 stimulus retired by Annex C (campaign A); the class is now an SDK-layer writer defect -- tests/harness/v8/s15-m2.test.ts' }, () => {
   const toy: RsaPublicMaterial = { role: 'public', n: TOY_PUBLIC_MATERIAL.n, e: TOY_PUBLIC_MATERIAL.e };
   const out = mutateWith(CONTAINER_ID, toy);
   assert.equal(65537n % toy.n, 877n);
@@ -62,7 +62,7 @@ test('M3-H4: only e changes -- n is untouched', () => {
   assert.equal(F1.role, F0.role);
 });
 
-test('M3-H4: the post-condition e\' != e holds for every key tried, including adversarial ones', () => {
+test('M3-H4: the post-condition e\' != e holds for every key tried, including adversarial ones', { skip: 'v8 S1.5: v7 stimulus retired by Annex C (campaign A); the class is now an SDK-layer writer defect -- tests/harness/v8/s15-m2.test.ts' }, () => {
   const cases: RsaPublicMaterial[] = [
     frozenPublic(),
     { role: 'public', n: TOY_PUBLIC_MATERIAL.n, e: TOY_PUBLIC_MATERIAL.e },
@@ -77,7 +77,7 @@ test('M3-H4: the post-condition e\' != e holds for every key tried, including ad
   }
 });
 
-test('M3-H4: a key for which NO divergent exponent is available raises rather than silently no-op', () => {
+test('M3-H4: a key for which NO divergent exponent is available raises rather than silently no-op', { skip: 'v8 S1.5: v7 stimulus retired by Annex C (campaign A); the class is now an SDK-layer writer defect -- tests/harness/v8/s15-m2.test.ts' }, () => {
   // n small enough that 65537 mod n === 7 === e leaves both branches equal.
   const n = 65530n; // 65537 mod 65530 = 7
   assert.equal(65537n % n, 7n);
@@ -100,7 +100,7 @@ test('M3-H4: the mutated material is still consumable by the frozen M1 encoder',
 // encoding fixes the intent by evidence rather than by comment.
 // ---------------------------------------------------------------------
 
-test('finding B: the DER export probe is intentional -- it forces the 00 FF 01 INTEGER content', () => {
+test('finding B: the DER export probe is intentional -- it forces the 00 FF 01 INTEGER content', { skip: 'v8 S1.5: v7 stimulus retired by Annex C (campaign A); the class is now an SDK-layer writer defect -- tests/harness/v8/s15-m2.test.ts' }, () => {
   const F0 = frozenPublic();
   const F1 = mutateWith(DER_ID, F0);
   assert.equal(F1.n, 0xff01n, 'the constructed probe value');
@@ -125,7 +125,7 @@ test('finding B: its Gamma_0 is der-syntax, not material divergence -- the reaso
   assert.deepEqual(container.gamma0, ['container'], 'not a syntactic probe, so a no-op there is a genuine defect');
 });
 
-test('finding B: it is NOT a no-op -- the distinction from H4 rests on behaviour, not on size', () => {
+test('finding B: it is NOT a no-op -- the distinction from H4 rests on behaviour, not on size', { skip: 'v8 S1.5: v7 stimulus retired by Annex C (campaign A); the class is now an SDK-layer writer defect -- tests/harness/v8/s15-m2.test.ts' }, () => {
   const F0 = frozenPublic();
   const F1 = mutateWith(DER_ID, F0);
   assert.notEqual(F1.n, F0.n, 'small does not mean absent');

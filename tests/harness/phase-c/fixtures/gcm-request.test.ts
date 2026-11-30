@@ -11,6 +11,7 @@ import type { AesBaseMaterial } from '../../../../harness/phase-c/material/schem
 import { getMutationImplementation } from '../../../../harness/phase-c/mutation-index.js';
 import { MUTATION_REGISTRY } from '../../../../harness/registry/mutations.js';
 import { validateGcmEncryptRequest, TAG_LEN_BYTES, KEY_LEN_BYTES, IV_LEN_BYTES } from '../../../../src/contract/gcm.js';
+import { sdkLayerOf } from '../../../../harness/mutations/sdk-layer.js';
 
 const pool = loadFrozenMaterialPool();
 
@@ -78,6 +79,8 @@ test('M3.2.4b-2.2 (H3): the resolved fixture is the UNMUTATED baseline for every
   for (const [mutationId, stimulusInstanceId] of GCM_REQUEST_STIMULUS_PAIRS) {
     const base = resolveGcmRequestFixture(mutationId, stimulusInstanceId, pool);
     const mutated = getMutationImplementation(mutationId).mutate(base, stimulusInstanceId) as typeof base;
+    // v8 S1.5: an Annex C SDK-layer class hands the provider the DECLARED request (tests/harness/v8/s15-m2.test.ts)
+    if (sdkLayerOf(mutationId)?.side === 'producer') { assert.equal(mutated, base); continue; }
     assert.notDeepEqual(mutated, base, `${mutationId}::${stimulusInstanceId} must genuinely change under mutation`);
   }
 });

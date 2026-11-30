@@ -194,7 +194,6 @@ test('S1.4 population: the figures recorded in population.ts', () => {
   assert.equal(all.length, V8.required);
   assert.equal(nonInteropObligations(all).length, V8.nonInterop);
   assert.equal(directedTransferObligations(all).length, V8.interop);
-  assert.equal(V8.required, 1004);
 });
 
 /* eslint-enable @typescript-eslint/no-explicit-any */

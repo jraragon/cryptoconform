@@ -45,6 +45,9 @@ export const GCM_AAD_ABSENT_EMPTY_DIVERGENCE: MutationImplementation<GcmEncryptR
 
 export const GCM_AAD_IGNORED: MutationImplementation<GcmEncryptRequest> = {
   mutationId: 'GCM-AAD-IGNORED',
+  // v8 / S1.5 (Annex C): this AAD is now the CONSUMER's declared AAD; the
+  // producer encrypts the declared request and the defective consumer SDK
+  // decrypts ignoring the AAD (harness/mutations/sdk-layer.ts).
   directInterventionTargets: ['aad'], // gcm.authentication is observed later, never written here
   mutate: (fixture) => ({
     ...fixture,
@@ -61,7 +64,12 @@ export const GCM_IV_INTERPRETATION_DIVERGENCE: MutationImplementation<GcmEncrypt
 export const GCM_CIPHERTEXT_COMPUTATION_DIVERGENCE: MutationImplementation<GcmEncryptRequest> = {
   mutationId: 'GCM-CIPHERTEXT-COMPUTATION-DIVERGENCE',
   directInterventionTargets: ['plaintext'],
-  mutate: (fixture) => ({ ...fixture, plaintext: multiBlockProbe(7) }), // distinct probe from PLAINTEXT-NORMALIZATION
+  // v8 / S1.5 (Annex C, campaign A): the input stays the DECLARED request;
+  // the defect is materialized in the SDK layer, after the provider call
+  // (harness/mutations/sdk-layer.ts). directInterventionTargets keeps the v7
+  // value only as the frozen fixture-shape selector; the v7 stimulus is
+  // preserved in the v7 evidence and in git history.
+  mutate: (fixture) => fixture,
 };
 
 export const GCM_KEY_PROFILE_BOUNDARY_BYPASS: MutationImplementation<GcmEncryptRequest> = {

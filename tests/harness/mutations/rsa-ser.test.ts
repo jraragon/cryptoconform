@@ -16,6 +16,7 @@ import {
 import { touchedFieldsOutsideAllowed, fieldChanged, directTargetsAreSubsetOfGamma0 } from '../../../harness/mutations/framework.js';
 import { MUTATION_REGISTRY } from '../../../harness/registry/mutations.js';
 import { importRsaSer } from '../../../src/contract/rsa-ser.js';
+import { sdkLayerOf } from '../../../harness/mutations/sdk-layer.js';
 
 // --- Re-verify the toy key's own math independently, using the EXACT same
 // relations the contract's checkPrivateDomain/checkPrivateRelations use ---
@@ -70,7 +71,7 @@ for (const [impl, fixture] of [
     const violations = touchedFieldsOutsideAllowed(fixture as unknown as Record<string, unknown>, mutated, impl.directInterventionTargets);
     assert.deepEqual(violations, []);
   });
-  test(`${impl.mutationId}: target field actually changes`, () => {
+  test(`${impl.mutationId}: target field actually changes`, { skip: sdkLayerOf(impl.mutationId)?.side === 'producer' ? 'v8 S1.5: an Annex C SDK-layer class hands the provider the DECLARED request (tests/harness/v8/s15-m2.test.ts)' : false }, () => {
     const mutated = impl.mutate(fixture as never, 'default') as unknown as Record<string, unknown>;
     assert.ok(impl.directInterventionTargets.some((f) => fieldChanged(fixture as unknown as Record<string, unknown>, mutated, f)));
   });

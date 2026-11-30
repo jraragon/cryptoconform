@@ -8,6 +8,7 @@ import {
 import { touchedFieldsOutsideAllowed, fieldChanged, directTargetsAreSubsetOfGamma0 } from '../../../harness/mutations/framework.js';
 import { MUTATION_REGISTRY } from '../../../harness/registry/mutations.js';
 import { MAX_MESSAGE_LEN_BYTES, MODULUS_BITS, OAEP_HASH, type OaepEncryptRequest, type OaepDecryptRequest } from '../../../src/contract/oaep.js';
+import { sdkLayerOf } from '../../../harness/mutations/sdk-layer.js';
 
 function baseFixture(): OaepEncryptRequest {
   return {
@@ -41,7 +42,7 @@ for (const impl of OAEP_REQUEST_MUTATIONS) {
     assert.deepEqual(violations, []);
   });
 
-  test(`${impl.mutationId}: target field actually changes`, () => {
+  test(`${impl.mutationId}: target field actually changes`, { skip: sdkLayerOf(impl.mutationId)?.side === 'producer' ? 'v8 S1.5: an Annex C SDK-layer class hands the provider the DECLARED request (tests/harness/v8/s15-m2.test.ts)' : false }, () => {
     const fixture = baseFixture();
     const mutated = impl.mutate(fixture, 'default') as unknown as Record<string, unknown>;
     assert.ok(impl.directInterventionTargets.some((f) => fieldChanged(fixture as unknown as Record<string, unknown>, mutated, f)));
@@ -71,7 +72,7 @@ test('OAEP-HASH-PROFILE-BYPASS vs OAEP-MGF-COUPLING-BYPASS: genuinely distinct i
   assert.notEqual(mgfResult.mgfHash, mgfResult.hash);
 });
 
-test('OAEP-CIPHERTEXT-COMPUTATION-DIVERGENCE and OAEP-CIPHERTEXT-LENGTH-DIVERGENCE use genuinely distinct probes from MESSAGE-NORMALIZATION', () => {
+test('OAEP-CIPHERTEXT-COMPUTATION-DIVERGENCE and OAEP-CIPHERTEXT-LENGTH-DIVERGENCE use genuinely distinct probes from MESSAGE-NORMALIZATION', { skip: 'v8 S1.5: v7 stimulus retired by Annex C (campaign A); the class is now an SDK-layer writer defect -- tests/harness/v8/s15-m2.test.ts' }, () => {
   const norm = OAEP_REQUEST_MUTATIONS.find((m) => m.mutationId === 'OAEP-MESSAGE-NORMALIZATION')!.mutate(baseFixture(), 'default');
   const comp = OAEP_REQUEST_MUTATIONS.find((m) => m.mutationId === 'OAEP-CIPHERTEXT-COMPUTATION-DIVERGENCE')!.mutate(baseFixture(), 'default');
   const len = OAEP_REQUEST_MUTATIONS.find((m) => m.mutationId === 'OAEP-CIPHERTEXT-LENGTH-DIVERGENCE')!.mutate(baseFixture(), 'default');

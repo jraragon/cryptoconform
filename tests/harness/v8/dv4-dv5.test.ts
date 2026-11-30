@@ -33,6 +33,7 @@ import { executeBaseline } from '../../../harness/orchestration/engine.js';
 import { realizeRsaKeyHex } from '../../../harness/phase-c/wiring-realization.js';
 import { closeChromiumForTests } from '../../../harness/orchestration/hkdf-chromium-wiring.js';
 import { projectInteropExpectation, projectInteropObservation } from '../../../harness/phase-c/interop-oracle.js';
+import { sdkLayerOf } from '../../../harness/mutations/sdk-layer.js';
 import { evaluateInterop } from '../../../harness/evaluators/r-interop.js';
 import { V8 } from './population.js'; // v8: current population figures, with their history
 
@@ -54,6 +55,10 @@ const PSS_VERIFY = 'PSS-VERIFY-MESSAGE-NORMALIZATION';
 test('DV-4 coherence: no row expects validation accept together with a rejecting outcome', () => {
   const bad: string[] = [];
   for (const [k, r] of GROUND_TRUTH_TABLE) {
+    // v8 S1.5: GCM-AAD-IGNORED is a consumer-side SDK class. Its R_val is the
+    // PRODUCER's request (valid: accept) and its outcome the CONSUMER's
+    // decision on a mismatched AAD (reject): two executions, no contradiction.
+    if (sdkLayerOf(k.split('::')[0]!)?.side === 'consumer') continue;
     if (r.expectedValidation?.decision.kind === 'accept' && r.expectedOutcome?.kind === 'reject') bad.push(k);
     if (r.expectedValidation?.decision.kind === 'accept' && r.errorExpectation?.kind === 'error-expected') bad.push(k);
   }
