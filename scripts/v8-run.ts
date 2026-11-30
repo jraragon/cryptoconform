@@ -23,7 +23,6 @@
 // No top-level await: the v7 wrapper's first launch failed on exactly that.
 
 import { createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { arch, release } from 'node:os';
 import path from 'node:path';
@@ -35,6 +34,7 @@ import { assertBundleConsistency, canonicalize } from '../harness/aggregation/ev
 import { closeSharedChromium, getSharedChromiumPage } from '../harness/orchestration/chromium-page.js';
 import { runBaselines } from '../harness/baselines/baselines.js';
 import { requireBcJar } from '../harness/orchestration/native-cli-env.js';
+import { javaVersion } from '../harness/orchestration/java-version.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -53,12 +53,7 @@ function fail(msg: string): never {
 async function environmentIdentity(): Promise<Record<string, unknown>> {
   const osRelease = existsSync('/etc/os-release')
     ? (readFileSync('/etc/os-release', 'utf8').match(/^PRETTY_NAME="?([^"\n]*)"?/m)?.[1] ?? 'unknown') : 'unknown';
-  let java = 'unknown';
-  try {
-    java = execFileSync('java', ['-version'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).split('\n')[0] ?? '';
-  } catch (e: any) {
-    java = String(e?.stderr ?? '').split('\n').find((l: string) => l.includes('version')) ?? 'unknown';
-  }
+  const java = javaVersion();
   const page = await getSharedChromiumPage();
   const chromium = page.context().browser()?.version() ?? 'unknown';
   const buildDir = path.join(ROOT, 'harness/orchestration/native-build');
