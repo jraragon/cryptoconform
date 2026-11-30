@@ -3,3 +3,5 @@ dist/
 *.log
 harness/orchestration/native-build/
 dry-run-output/
+__pycache__/
+*.pyc

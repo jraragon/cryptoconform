@@ -138,8 +138,12 @@ function consumedArtifactIdFor(o: BoundObligation, pool: FrozenMaterialPool): st
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-/** The adapters one obligation needs, realized from its own binding. */
-function adaptersFor(o: BoundObligation, pool: FrozenMaterialPool): {
+/**
+ * The adapters one obligation needs, realized from its own binding.
+ * v8: exported so the baselines (harness/baselines) realize their executions
+ * through exactly the same construction as the typed relations.
+ */
+export function adaptersFor(o: BoundObligation, pool: FrozenMaterialPool): {
   readonly adapter: any; readonly counterpart?: any; readonly transfer?: any;
   readonly capability?: any;
   readonly routedThroughSerializationAdapter: boolean;

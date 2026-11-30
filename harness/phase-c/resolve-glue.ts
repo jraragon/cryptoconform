@@ -26,7 +26,7 @@ import type { PlannedObservation } from '../evidence/mutation-instance-result.js
 import { evaluateRelation } from './relation-wiring.js';
 import { resolveGroundTruth } from './ground-truth/resolve.js';
 import { assembleConsumerInput } from './consumer-input.js';
-import { contrastClaim, type ResolvedClaim } from '../capability/capability-acquisition.js';
+import { contrastClaim, declaredState, type ResolvedClaim } from '../capability/capability-acquisition.js';
 import { isArtifactBearing, isConsumerSideRequestStimulus } from './producer-stimulus-identity.js';
 import { declaredProducerInputForConsumerRequest, mutateFreshArtifact, producerInputFor, realizeConsumerMaterial } from './artifact-side-producer.js';
 import { realizeMutatedEcSerMaterial, realizeMutatedRsaSerMaterial, realizeRsaSerMaterial } from './wiring-realization.js';
@@ -36,7 +36,7 @@ import type { BoundMaterial } from './execution-binding.js';
 import { runTransfer } from '../orchestration/interop-transfer.js';
 import type { BackendIdentity } from '../schema/backend-identity.js';
 import type { OperationId } from '../schema/capability.js';
-import { observeSerialization } from './serialization-observer.js';
+import { observeSerialization, serializationInspection } from './serialization-observer.js';
 import { materializeDispatch } from '../orchestration/dispatch-materialization.js';
 import { classifySdkError } from './sdk-error-class.js';
 import { projectInteropExpectation, projectInteropObservation } from './interop-oracle.js';
@@ -107,6 +107,8 @@ export interface ResolveDeps<TFixture, TNativeRecord> {
     readonly consumesArtifactId?: string;
     /** Frozen/pre-experimental serialization role propagated by the binding. */
     readonly serializationRole?: 'public' | 'private';
+    /** v8: set ONLY by the round-trip baseline (diagonal p -> p). */
+    readonly purpose?: 'round-trip-baseline';
   };
 }
 
@@ -272,6 +274,15 @@ export function makeResolve<TFixture, TNativeRecord>(
           participants.push(observed.auxiliaryExecutionId);
         }
 
+        // v8 / V10: what was examined, so the Python re-scorer recomputes it.
+        expectedRef = `ser:${JSON.stringify({
+          basis: gt.checksRequired.basis,
+          ...serializationInspection({
+            operation, direction: execution.subject.direction, baseFixture: ctx.baseFixture, mutatedFixture,
+            ...(execution.output?.bytes === undefined ? {} : { outputHex: execution.output.bytes }),
+          }),
+          ...(observed.auxiliaryExecutionId === undefined ? {} : { auxiliaryExecutionId: observed.auxiliaryExecutionId }),
+        })}`;
         state = evaluateRelation('R_ser', {
           basis: gt.checksRequired.basis,
           execution,
@@ -315,6 +326,8 @@ export function makeResolve<TFixture, TNativeRecord>(
         participants.push(scoredExecution.executionId);
         const observedState = scoredExecution.executionStatus === 'completed'
           && scoredExecution.outcome.kind !== 'reject' ? 'supported' : 'unsupported';
+        // v8 / V10: the declared state, so the Python re-scorer recomputes the contrast.
+        expectedRef = `capability:${JSON.stringify({ capabilityId: claim.capabilityId, declared: declaredState(claim) ?? null })}`;
         const verdict = contrastClaim({
           claim,
           declarationEvidenceIds,
@@ -343,6 +356,7 @@ export function makeResolve<TFixture, TNativeRecord>(
           operation: t.operation,
           from: t.from,
           to: t.to,
+          ...(t.purpose === undefined ? {} : { purpose: t.purpose }),
           produce: async () => {
             // Two routes, chosen by the SHAPE of the stimulus, never by class.
             //

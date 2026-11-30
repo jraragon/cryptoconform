@@ -85,8 +85,14 @@ export async function runTransfer(params: {
   readonly produce: () => Promise<{ readonly bytesHex: string; readonly execution: ExecutionEvidence }>;
   /** Consumes EXACTLY the produced artifact on `to`. */
   readonly consume: (artifact: TransferredArtifact) => Promise<ExecutionEvidence>;
+  /**
+   * v8: the ONE declared exception to the self-pair refusal -- the round-trip
+   * baseline of spec v0.4 (harness/baselines), recorded apart from R_interop
+   * and never counted as an interoperability observation.
+   */
+  readonly purpose?: 'round-trip-baseline';
 }): Promise<TransferRecord> {
-  if (backendIdentityEquals(params.from, params.to)) {
+  if (backendIdentityEquals(params.from, params.to) && params.purpose !== 'round-trip-baseline') {
     throw new TransferError(
       `Self-transfer on '${params.from.family}' is Phase A/B's own local round trip, not an interoperability ` +
       'observation. Refused rather than counted.',

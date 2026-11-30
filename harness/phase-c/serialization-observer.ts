@@ -376,6 +376,44 @@ function ecMaterialEq(a: EcSemantic, b: EcSemantic): boolean {
 // Public observer
 // ------------------------------------------------------------------
 
+/**
+ * v8 / V10 -- WHAT R_ser examines, recorded on the observation so an
+ * independent re-scorer can recompute RepOK and Material from the bundle
+ * alone: the artifact inspected and the expected value it is compared with.
+ * Inputs only; the TypeScript verdict is never recorded here.
+ */
+export function serializationInspection(params: {
+  readonly operation: SerOperation;
+  readonly direction: string;
+  readonly baseFixture: unknown;
+  readonly mutatedFixture: unknown;
+  readonly outputHex?: string;
+}): Record<string, unknown> {
+  const hex = (b: Uint8Array | undefined) => (b === undefined ? undefined : Buffer.from(b).toString('hex'));
+  const big = (v: unknown) => (typeof v === 'bigint' ? v.toString(16) : undefined);
+  const { operation, direction } = params;
+  const inspected = direction === 'import' || direction === 'decrypt'
+    ? hex(artifactFromFixture(params.mutatedFixture)) : params.outputHex;
+  let expected: Record<string, unknown> = {};
+  const b = rec(params.baseFixture);
+  const m = rec(params.mutatedFixture);
+  if (operation === 'gcm' && direction === 'decrypt') {
+    expected = { kind: 'gcm-base-artifact', artifactHex: hex(artifactFromFixture(params.baseFixture)) };
+  } else if (operation === 'gcm' && direction === 'encrypt') {
+    expected = { kind: 'gcm-plaintext', plaintextHex: m?.plaintext instanceof Uint8Array ? hex(m.plaintext) : undefined };
+  } else if (operation === 'rsa-ser') {
+    expected = b !== undefined && typeof b.n === 'bigint'
+      ? { kind: 'rsa-material', role: b.role, n: big(b.n), e: big(b.e), d: big(b.d), p: big(b.p), q: big(b.q), dP: big(b.dP), dQ: big(b.dQ), qInv: big(b.qInv) }
+      : { kind: 'rsa-base-artifact', artifactHex: hex(artifactFromFixture(params.baseFixture)) };
+  } else if (operation === 'ec-ser') {
+    const q = rec(b?.q);
+    expected = b !== undefined && typeof q?.x === 'bigint'
+      ? { kind: 'ec-material', role: b.role, x: big(q.x), y: big(q.y), d: big(b.d) }
+      : { kind: 'ec-base-artifact', artifactHex: hex(artifactFromFixture(params.baseFixture)) };
+  }
+  return { operation, direction, artifactHex: inspected ?? null, expected };
+}
+
 export async function observeSerialization(params: {
   readonly operation: SerOperation;
   readonly direction: string;
