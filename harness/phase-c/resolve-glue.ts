@@ -37,8 +37,19 @@ import type { OperationId } from '../schema/capability.js';
 import { observeSerialization } from './serialization-observer.js';
 import { materializeDispatch } from '../orchestration/dispatch-materialization.js';
 import { classifySdkError } from './sdk-error-class.js';
+import { projectInteropExpectation, projectInteropObservation } from './interop-oracle.js';
 
 export class ResolveGlueError extends Error {}
+
+/**
+ * v8 / DV-6 -- which fixture the interoperability consumer is assembled from.
+ * Request-side stimuli: the DECLARED (base) fixture, never the mutated one.
+ * Artifact-side stimuli: the mutated fixture, whose transferred artifact is the
+ * adversarial input itself and whose parameters come from frozen material.
+ */
+export function consumerFixtureFor(baseFixture: unknown, mutatedFixture: unknown): unknown {
+  return isArtifactBearing(mutatedFixture) ? mutatedFixture : baseFixture;
+}
 
 /**
  * v8 / DV-2 -- projects what the execution actually decided into the SAME
@@ -122,6 +133,7 @@ export function makeResolve<TFixture, TNativeRecord>(
     };
     const participants: string[] = [];
     let declarationBasisRef: string | undefined;
+    let expectedRef: string | undefined; // v8 / DV-6: recorded on the observation
     let state;
 
     switch (relation) {
@@ -143,6 +155,7 @@ export function makeResolve<TFixture, TNativeRecord>(
         }
         const execution = await ctx.runMutation(deps.adapter);
         participants.push(execution.executionId);
+        expectedRef = `validation:${JSON.stringify(gt.expectedValidation.decision)}`;
         state = evaluateRelation('R_val', {
           expected: gt.expectedValidation.decision, execution,
           observed: projectValidationObservation(gt.expectedValidation.decision, execution),
@@ -153,6 +166,7 @@ export function makeResolve<TFixture, TNativeRecord>(
         const execution = await ctx.runMutation(deps.adapter);
         participants.push(execution.executionId);
         const expected = gt.errorExpectation?.kind === 'error-expected' ? gt.errorExpectation.errorClass : undefined;
+        expectedRef = `error-class:${expected ?? 'none'}`;
         // v8 / DV-1: the error is CLASSIFIED (spec v0.4); v7 passed the whole
         // detail string. A rejection is classified only when one occurred.
         let observedErrorClass: string | undefined;
@@ -354,21 +368,29 @@ export function makeResolve<TFixture, TNativeRecord>(
             // provenance, and executed through the context so the evidence
             // reaches executions[] and the transfer stays reconstructible
             // from the bundle alone.
-            const producerFixture =
+            // v8 / DV-6: the consumer receives the DECLARED input (Design Freeze
+            // v0.6: Inverse_q(Operation_p(x)) = x). v7 assembled it from the
+            // MUTATED producer fixture, so a request-side defect injected
+            // identically on every producer was replayed into the consumer and
+            // became invisible to R_interop. Artifact-side stimuli keep their
+            // adversarial artifact: it is the transferred value, and their
+            // parameters come from the frozen material, which is declared.
+            const mutatedFixture =
               ctx.mutation.mutate(ctx.baseFixture, ctx.stimulusInstanceId);
+            const consumerFixture = consumerFixtureFor(ctx.baseFixture, mutatedFixture);
 
             const rsaExpectedMaterial =
               t.operation === 'rsa-ser' && t.serializationRole !== undefined
-                ? isArtifactBearing(producerFixture)
+                ? isArtifactBearing(mutatedFixture)
                   ? t.material === undefined
                     ? undefined
                     : realizeRsaSerMaterial(t.material, t.serializationRole)
-                  : realizeMutatedRsaSerMaterial(producerFixture)
+                  : realizeMutatedRsaSerMaterial(ctx.baseFixture) // declared material, not the mutated one
                 : undefined;
 
             const assembled = assembleConsumerInput({
               operation: t.operation,
-              producerFixture,
+              producerFixture: consumerFixture,
               artifactHex: artifact.bytesHex,
               // The SAME material the producer executed from. An artifact-side
               // fixture carries no key or role, and taking them from anywhere
@@ -380,15 +402,16 @@ export function makeResolve<TFixture, TNativeRecord>(
           },
         });
         participants.push(record.producerExecution.executionId, record.consumerExecution.executionId);
+        // v8 / DV-3: v7 passed {kind:'normal'} / {kind:'accepted'}, kinds the
+        // evaluator does not know, so every normal-expectation observation was
+        // scored divergent. The expectation and the observation are now
+        // projected per family, against the caller's declared value.
+        const interop = projectInteropExpectation(t.operation, gt.expectedOutcome?.kind === 'reject', ctx.baseFixture);
+        expectedRef = interop.expectedRef;
         state = evaluateRelation('R_interop', {
           transfer: record,
-          expectedOutcome: gt.expectedOutcome?.kind === 'reject'
-            ? { kind: 'reject' }
-            : { kind: 'normal' },
-          observedOutcome: {
-            kind: record.consumerExecution.outcome.kind === 'accept' ? 'accepted' : 'rejection',
-            value: (record.consumerExecution.output as { bytes?: string } | undefined)?.bytes ?? null,
-          },
+          expectedOutcome: interop.expected,
+          observedOutcome: projectInteropObservation(t.operation, record.consumerExecution),
         });
         break;
       }
@@ -400,6 +423,7 @@ export function makeResolve<TFixture, TNativeRecord>(
       applicable: true, relation, scope, context: observationContext,
       // I5': R_cap's declared side is identified, not executed.
       ...(declarationBasisRef === undefined ? {} : { declarationBasisRef }),
+      ...(expectedRef === undefined ? {} : { expectedRef }),
       status: state === 'conformant' ? 'pass' : state === 'divergent' ? 'fail' : 'insufficient-evidence',
       participants, evaluatorId: relation, basis: 'M3.5.2 orchestrator-driven resolution',
     });

@@ -54,7 +54,7 @@ test('DV-1: the harness class set equals SdkErrorClass in src/contract/errors.ts
   const src = readFileSync(new URL('../../../src/contract/errors.ts', import.meta.url), 'utf8');
   const union = /export type SdkErrorClass =([\s\S]*?);/.exec(src);
   assert.ok(union, 'SdkErrorClass union not found');
-  const members = [...union[1].matchAll(/'([a-z_]+)'/g)].map((m) => m[1]).sort();
+  const members = [...union[1]!.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]).sort();
   assert.deepEqual([...SDK_ERROR_CLASSES].sort(), members);
 });
 

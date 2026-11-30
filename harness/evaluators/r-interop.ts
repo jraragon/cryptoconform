@@ -31,6 +31,8 @@ export interface InteropEvaluationInput {
   readonly observedOutcome?: InteropOutcomeProjection;
 }
 
+export class InteropExpectationError extends Error {}
+
 function outcomesMatch(expected: InteropExpectedOutcome, observed: InteropOutcomeProjection): boolean {
   switch (expected.kind) {
     case 'recover-bytes':
@@ -43,6 +45,12 @@ function outcomesMatch(expected: InteropExpectedOutcome, observed: InteropOutcom
       return observed.kind === 'authenticated-plaintext' && observed.value === expected.expected;
     case 'reject':
       return observed.kind === 'rejection' && (expected.expectedErrorClass === undefined || observed.errorClass === expected.expectedErrorClass);
+    default:
+      // v8 / DV-3: v7 had no default branch, so an expectation kind the glue
+      // emitted but this evaluator did not know ('normal') fell through to
+      // `undefined` and was scored DIVERGENT for every observation. An unknown
+      // kind is an instrument defect, never a provider divergence.
+      throw new InteropExpectationError(`Unknown R_interop expectation kind '${(expected as { kind: string }).kind}'.`);
   }
 }
 

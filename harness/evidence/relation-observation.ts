@@ -25,6 +25,12 @@ export interface RelationObservation {
    * traceable without pretending the declaration was executed now.
    */
   readonly declarationBasisRef?: string;
+  /**
+   * v8 / DV-6 -- the reference value the verdict was compared against (the
+   * caller's declared value, a pre-registered decision, or its digest), so any
+   * verdict can be re-checked from the bundle alone (validation V10).
+   */
+  readonly expectedRef?: string;
   readonly evaluatorId: string;
   readonly basis: string;
 }
@@ -86,6 +92,7 @@ export function makeRelationObservation(params: {
   readonly participants: readonly string[];
   /** R_cap only: the identity of the declared side, which is not executed. */
   readonly declarationBasisRef?: string;
+  readonly expectedRef?: string;
   readonly evaluatorId: string;
   readonly basis: string;
 }): RelationObservation {
@@ -109,6 +116,7 @@ export function makeRelationObservation(params: {
     status: params.status,
     participants: params.participants,
     ...(params.declarationBasisRef === undefined ? {} : { declarationBasisRef: params.declarationBasisRef }),
+    ...(params.expectedRef === undefined ? {} : { expectedRef: params.expectedRef }),
     evaluatorId: params.evaluatorId,
     basis: params.basis,
   };

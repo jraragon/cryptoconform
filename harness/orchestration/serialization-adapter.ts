@@ -123,6 +123,13 @@ export function makeSerializationAdapter(
       const r = record as any;
       const ok = entry.role === 'export' ? r.exportOk === true : r.importOk === true;
       const artifactHex = typeof r.artifactHex === 'string' ? r.artifactHex : undefined;
+      // v8 / DV-6: every import wiring already computes materialPreserved
+      // against the expected material it is given, but v7 dropped it, so the
+      // interoperability verdict for serialization could not be reconstructed
+      // from the bundle. It is now recorded as the import's output.
+      const importCheck = entry.role === 'import' && r.importOk === true && typeof r.materialPreserved === 'boolean'
+        ? (r.materialPreserved ? 'preserved' : 'diverged')
+        : undefined;
       const detail = typeof r.errorClass === 'string' ? r.errorClass
         : typeof r.exportError === 'string' ? r.exportError
           : typeof r.errorMessage === 'string' ? r.errorMessage : undefined;
@@ -130,6 +137,7 @@ export function makeSerializationAdapter(
         subject: { backend: entry.backend, direction: entry.role, path: 'native' },
         input: { kind: `${entry.operation}-${entry.role}` },
         ...(artifactHex === undefined ? {} : { output: { kind: 'canonical-serialization', bytes: artifactHex } }),
+        ...(importCheck === undefined ? {} : { output: { kind: 'import-material-check', bytes: importCheck } }),
         outcome: ok
           ? { kind: 'accept' as const }
           : { kind: 'reject' as const, ...(detail === undefined ? {} : { detail }) },
